@@ -61,6 +61,9 @@ export function PlaceCard({
   return (
     <Link
       href={`/places/${encodeURIComponent(place.slug)}`}
+      data-qandil="place"
+      data-qandil-place={place.slug}
+      data-qandil-label={place.name_ar}
       className="card-lift group relative flex h-full flex-col justify-end overflow-hidden rounded-2xl bg-basalt shadow-md"
     >
       {place.thumb ? (

@@ -60,3 +60,6 @@ my_data/
 
 .tmp-wf/
 .tmp-skeptic/
+
+# Owner-supplied books (copyrighted) — source material only, never committed
+content/NEW_DEC/

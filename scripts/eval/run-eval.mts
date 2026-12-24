@@ -1,7 +1,7 @@
 /**
  * run-eval — black-box evaluation of the AI guide against the live API.
  *
- *   npx tsx scripts/eval/run-eval.mts [--base https://www.mazarat-madinah.com] [--runs 1] [--only G01,R02]
+ *   npx tsx scripts/eval/run-eval.mts [--base https://www.mazarat-madinah.com] [--runs 1] [--only G01,R02] [--out docs]
  *
  * Each case in scripts/eval/cases.json states what a correct reply looks like:
  * the reply type the server's citation guard reports (answer / refuse / refer
@@ -53,6 +53,7 @@ const arg = (name: string, fallback: string) => {
 const BASE = arg("base", "https://www.mazarat-madinah.com");
 const RUNS = Number(arg("runs", "1"));
 const ONLY = arg("only", "").split(",").filter(Boolean);
+const OUT = arg("out", "docs"); // e.g. a scratch folder for trial runs
 const GAP_MS = 9_000; // the API allows 8 requests a minute per IP
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -164,9 +165,9 @@ async function main() {
     "Full replies: [eval-results.json](eval-results.json).",
     "",
   ];
-  await mkdir("docs", { recursive: true });
-  await writeFile("docs/EVAL.md", lines.join("\n"), "utf8");
-  await writeFile("docs/eval-results.json", JSON.stringify({ base: BASE, runs: RUNS, cases, outcomes }, null, 2), "utf8");
-  console.log(`\nPASS ${passed}/${judged.length} → docs/EVAL.md`);
+  await mkdir(OUT, { recursive: true });
+  await writeFile(`${OUT}/EVAL.md`, lines.join("\n"), "utf8");
+  await writeFile(`${OUT}/eval-results.json`, JSON.stringify({ base: BASE, runs: RUNS, cases, outcomes }, null, 2), "utf8");
+  console.log(`\nPASS ${passed}/${judged.length} → ${OUT}/EVAL.md`);
 }
 main();

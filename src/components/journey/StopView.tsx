@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpen, Car, CheckCircle2, Footprints, Heart, MapPinned, MessageCircleQuestion, TriangleAlert } from "lucide-react";
+import { BookOpen, Car, CheckCircle2, Footprints, Heart, MapPinned, TriangleAlert } from "lucide-react";
 import type { PlayerStop, StopSource } from "@/lib/journey-view";
 import { parseSamarrai } from "@/lib/citations";
 import { formatDistance } from "@/lib/geo";
@@ -10,7 +10,7 @@ import type { Lang } from "@/lib/i18n";
 import { narrationSrc } from "@/lib/narration-audio";
 import { addVisit, readVisits, VISITS_EVENT } from "@/lib/visits";
 import { PlaceImage } from "@/components/place/PlaceImage";
-import { GuideChat } from "@/components/guide/GuideChat";
+import { Qandil } from "@/components/qandil/Qandil";
 import { NarrationPlayer } from "./NarrationPlayer";
 
 export function StopView({
@@ -34,7 +34,6 @@ export function StopView({
   const t = useTranslations("journey");
   const tc = useTranslations("common");
   const [here, setHere] = useState(false);
-  const [askOpen, setAskOpen] = useState(false);
 
   useEffect(() => {
     if (preview) return;
@@ -65,7 +64,12 @@ export function StopView({
       </header>
 
       {stop.cover && (
-        <div className="overflow-hidden rounded-3xl">
+        <div
+          className="overflow-hidden rounded-3xl"
+          {...(stop.placeSlug
+            ? { "data-qandil": "place", "data-qandil-place": stop.placeSlug, "data-qandil-label": stop.title }
+            : { "data-qandil": "section", "data-qandil-label": stop.title })}
+        >
           <PlaceImage media={stop.cover} alt={stop.title} sizes="(min-width: 768px) 720px, 100vw" className="aspect-[16/10] w-full object-cover" />
         </div>
       )}
@@ -79,11 +83,19 @@ export function StopView({
         </label>
       )}
 
-      {script && <p className="whitespace-pre-line text-lg leading-loose">{script}</p>}
+      {script && (
+        <p data-qandil="section" data-qandil-label={stop.title} className="whitespace-pre-line text-lg leading-loose">
+          {script}
+        </p>
+      )}
       {lang === "en" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
 
       {stop.humanMoment && (
-        <aside className="flex gap-3 rounded-2xl border-[1.5px] border-accent/60 bg-sand/60 p-4">
+        <aside
+          data-qandil="section"
+          data-qandil-label={t("humanMoment")}
+          className="flex gap-3 rounded-2xl border-[1.5px] border-accent/60 bg-sand/60 p-4"
+        >
           <Heart aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
           <div>
             <h3 className="font-semibold">{t("humanMoment")}</h3>
@@ -153,7 +165,11 @@ export function StopView({
       )}
 
       {stop.reflection && (
-        <blockquote className="border-s-4 border-primary ps-4 text-lg italic leading-relaxed">
+        <blockquote
+          data-qandil="section"
+          data-qandil-label={t("reflect")}
+          className="border-s-4 border-primary ps-4 text-lg italic leading-relaxed"
+        >
           <span className="block text-sm font-semibold not-italic text-brand">{t("reflect")}</span>
           {stop.reflection}
         </blockquote>
@@ -181,22 +197,7 @@ export function StopView({
         </section>
       )}
 
-      <div className="rounded-2xl border border-ink/10">
-        <button
-          type="button"
-          onClick={() => setAskOpen((o) => !o)}
-          aria-expanded={askOpen}
-          className="flex min-h-12 w-full items-center gap-2 px-4 font-semibold"
-        >
-          <MessageCircleQuestion aria-hidden="true" className="h-5 w-5" />
-          {t("askGuide")}
-        </button>
-        {askOpen && (
-          <div className="p-2">
-            <GuideChat journey={journeySlug} stop={stop.order} place={stop.placeSlug ?? undefined} lang={lang} />
-          </div>
-        )}
-      </div>
+      <Qandil journey={journeySlug} stop={stop.order} place={stop.placeSlug ?? undefined} name={stop.title} />
     </article>
   );
 }

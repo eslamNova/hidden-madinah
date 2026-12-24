@@ -45,7 +45,7 @@ export default async function AdminClaimsPage({
   const selected = sp.place ?? filters[0]?.key;
   let query = supabase
     .from("claims")
-    .select("*")
+    .select("*, sources(title_ar, url)")
     .eq("status", status)
     .order("vol")
     .order("page")

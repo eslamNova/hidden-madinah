@@ -6,16 +6,7 @@ import { BookOpen, Check, Loader2, LocateFixed, Send, Sparkles } from "lucide-re
 import type { CitationInfo } from "@/lib/guide/context";
 import type { Lang } from "@/lib/i18n";
 import { useLang } from "@/lib/use-lang";
-
-type Turn = {
-  role: "user" | "model";
-  text: string;
-  type?: string;
-  citations?: CitationInfo[];
-  pending?: boolean;
-  stage?: "search" | "facts";
-  facts?: number;
-};
+import { useGuideChat, type GuideChat as Chat, type Turn } from "./useGuideChat";
 
 type Props = {
   place?: string;
@@ -26,7 +17,7 @@ type Props = {
 };
 
 /** Renders [C12] markers as small numbered references matching the source list. */
-function withRefs(text: string, citations: CitationInfo[] | undefined) {
+export function withRefs(text: string, citations: CitationInfo[] | undefined) {
   const order = new Map((citations ?? []).map((c, i) => [c.id, i + 1]));
   const parts = text.split(/(\[C\d+\])/g);
   return parts.map((part, i) => {
@@ -41,141 +32,12 @@ function withRefs(text: string, citations: CitationInfo[] | undefined) {
   });
 }
 
+/** The inline guide box (kept for pages without قنديل). */
 export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
   const t = useTranslations("guide");
   const pageLang = useLang();
   const lang = langProp ?? pageLang;
-  // English pages accept questions (and get answers) in Arabic too: let each
-  // message take its direction from its own text. Arabic pages keep the
-  // page's direction, as before.
-  const bubbleDir = lang === "en" ? "auto" : undefined;
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [locating, setLocating] = useState(false);
-  const [locationError, setLocationError] = useState(false);
-  const listRef = useRef<HTMLOListElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [elapsed, setElapsed] = useState(0);
-  // Screen readers hear each finished answer once — not every streamed
-  // fragment, and not the seconds counter.
-  const [announce, setAnnounce] = useState("");
-
-  // Seconds counter while an answer is on its way (free-tier models can take 10–20s).
-  useEffect(() => {
-    if (!busy) return;
-    setElapsed(0);
-    const started = Date.now();
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
-    return () => clearInterval(id);
-  }, [busy]);
-
-  const suggestions = [t("suggestStory"), t("suggestNext"), t("suggestElderly")];
-
-  const shareLocation = () => {
-    setLocationError(false);
-    if (!navigator.geolocation) {
-      setLocationError(true);
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        // ~100 m is enough for distances; no need to send an exact position.
-        const round = (n: number) => Math.round(n * 1000) / 1000;
-        setLocation({ lat: round(pos.coords.latitude), lng: round(pos.coords.longitude) });
-        setLocating(false);
-      },
-      () => {
-        setLocating(false);
-        setLocationError(true);
-      },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }
-    );
-  };
-
-  // Grow the question box with its content (up to ~5 lines).
-  const autoGrow = (el: HTMLTextAreaElement) => {
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  };
-  useEffect(() => {
-    if (inputRef.current) autoGrow(inputRef.current);
-  }, [input]);
-
-  async function ask(question: string) {
-    const q = question.trim();
-    if (!q || busy) return;
-    setInput("");
-    setBusy(true);
-    const history = turns
-      .filter((tn) => !tn.pending)
-      .map((tn) => ({ role: tn.role, text: tn.text }));
-    setTurns((prev) => [...prev, { role: "user", text: q }, { role: "model", text: "", pending: true }]);
-
-    const update = (patch: Partial<Turn>) =>
-      setTurns((prev) => {
-        const next = [...prev];
-        next[next.length - 1] = { ...next[next.length - 1], ...patch };
-        return next;
-      });
-
-    try {
-      const res = await fetch("/api/guide", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: q, history, place, journey, stop, location: location ?? undefined, lang }),
-      });
-      if (res.status === 429) {
-        update({ text: t("busy"), pending: false, type: "refuse" });
-        return;
-      }
-      if (!res.ok || !res.body) throw new Error(String(res.status));
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let text = "";
-      let finished = false;
-      const handle = (line: string) => {
-        if (!line.trim()) return;
-        const evt = JSON.parse(line) as
-          | { t: "p"; s: "search" | "facts"; n?: number }
-          | { t: "d"; v: string }
-          | { t: "m"; type: string; citations: CitationInfo[]; replace?: string };
-        if (evt.t === "p") {
-          update({ stage: evt.s, facts: evt.n });
-        } else if (evt.t === "d") {
-          text += evt.v;
-          update({ text });
-        } else {
-          finished = true;
-          update({ text: evt.replace ?? text, type: evt.type, citations: evt.citations, pending: false });
-          setAnnounce(evt.replace ?? text);
-        }
-      };
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-        lines.forEach(handle);
-      }
-      buffer += decoder.decode();
-      if (buffer.trim()) handle(buffer);
-      // The connection ended without the final event: never leave the turn
-      // spinning — keep what arrived, or say it failed.
-      if (!finished) update({ text: text || t("error"), pending: false, type: text ? undefined : "refuse" });
-    } catch {
-      update({ text: t("error"), pending: false, type: "refuse" });
-    } finally {
-      setBusy(false);
-      requestAnimationFrame(() => listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" }));
-    }
-  }
-
+  const chat = useGuideChat({ base: { place, journey, stop }, lang });
   return (
     <section
       aria-labelledby="guide-title"
@@ -191,7 +53,90 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
         <p className="text-sm text-muted">{t("disclosure")}</p>
         {lang === "en" && <p className="text-sm text-muted">{t("translationDisclosure")}</p>}
       </div>
+      <GuideConversation chat={chat} lang={lang} />
+    </section>
+  );
+}
 
+/** One reply: its text with numbered references, and the source list under it. */
+export function ModelReply({ turn, lang, elapsed }: { turn: Turn; lang: Lang; elapsed: number }) {
+  const t = useTranslations("guide");
+  // English pages accept questions (and get answers) in Arabic too: each
+  // message takes its direction from its own text there.
+  const bubbleDir = lang === "en" ? "auto" : undefined;
+  return (
+    <>
+      {turn.pending && !turn.text ? (
+        <Progress stage={turn.stage} facts={turn.facts} elapsed={elapsed} />
+      ) : (
+        <p dir={bubbleDir} className="whitespace-pre-line text-lg leading-relaxed">
+          {withRefs(turn.text, turn.citations)}
+        </p>
+      )}
+      {turn.citations && turn.citations.length > 0 && (
+        <div className="space-y-1 border-t border-ink/10 pt-2">
+          <p className="flex items-center gap-1 text-sm font-semibold">
+            <BookOpen aria-hidden="true" className="h-4 w-4" />
+            {t("sources")}
+          </p>
+          <ol className="space-y-1 text-sm text-muted">
+            {turn.citations.map((c, n) => (
+              <li key={c.id}>
+                <span className="font-bold ltr-nums">[{n + 1}]</span>{" "}
+                {lang === "ar" ? (
+                  <>
+                    <BookRef c={c} />
+                    {c.samarrai && ` · ${t("samarrai", { ref: c.samarrai })}`}
+                    {c.hadith && ` · ${c.hadith}${c.grading ? ` (${c.grading})` : ""}`}
+                  </>
+                ) : (
+                  <ForeignCitation c={c} />
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The conversation: turns, suggestions, the question box and "share my location". */
+export function GuideConversation({ chat, lang, autoFocus = false }: { chat: Chat; lang: Lang; autoFocus?: boolean }) {
+  const t = useTranslations("guide");
+  const bubbleDir = lang === "en" ? "auto" : undefined;
+  const [input, setInput] = useState("");
+  const listRef = useRef<HTMLOListElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { turns, busy, elapsed } = chat;
+
+  const suggestions = [t("suggestStory"), t("suggestNext"), t("suggestElderly")];
+
+  // Grow the question box with its content (up to ~5 lines).
+  const autoGrow = (el: HTMLTextAreaElement) => {
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  };
+  useEffect(() => {
+    if (inputRef.current) autoGrow(inputRef.current);
+  }, [input]);
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
+  // Keep the newest turn in view as it grows.
+  const lastText = turns.length ? turns[turns.length - 1].text : "";
+  useEffect(() => {
+    listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [turns.length, lastText]);
+
+  const send = (q: string) => {
+    if (!q.trim() || busy) return;
+    setInput("");
+    void chat.ask(q);
+  };
+
+  return (
+    <div className="space-y-4">
       {turns.length > 0 && (
         <ol ref={listRef} className="space-y-3">
           {turns.map((tn, i) =>
@@ -204,37 +149,7 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
               </li>
             ) : (
               <li key={i} className="me-4 space-y-3 rounded-2xl bg-sand/60 px-4 py-3">
-                {tn.pending && !tn.text ? (
-                  <Progress stage={tn.stage} facts={tn.facts} elapsed={elapsed} />
-                ) : (
-                  <p dir={bubbleDir} className="whitespace-pre-line text-lg leading-relaxed">
-                    {withRefs(tn.text, tn.citations)}
-                  </p>
-                )}
-                {tn.citations && tn.citations.length > 0 && (
-                  <div className="space-y-1 border-t border-ink/10 pt-2">
-                    <p className="flex items-center gap-1 text-sm font-semibold">
-                      <BookOpen aria-hidden="true" className="h-4 w-4" />
-                      {t("sources")}
-                    </p>
-                    <ol className="space-y-1 text-sm text-muted">
-                      {tn.citations.map((c, n) => (
-                        <li key={c.id}>
-                          <span className="font-bold ltr-nums">[{n + 1}]</span>{" "}
-                          {lang === "ar" ? (
-                            <>
-                              {t("citation", { vol: c.vol ?? "?", page: c.page ?? "?" })}
-                              {c.samarrai && ` · ${t("samarrai", { ref: c.samarrai })}`}
-                              {c.hadith && ` · ${c.hadith}${c.grading ? ` (${c.grading})` : ""}`}
-                            </>
-                          ) : (
-                            <ForeignCitation c={c} />
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
+                <ModelReply turn={tn} lang={lang} elapsed={elapsed} />
               </li>
             )
           )}
@@ -247,7 +162,7 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
             <button
               key={s}
               type="button"
-              onClick={() => ask(s)}
+              onClick={() => send(s)}
               className="min-h-11 rounded-full border border-ink/15 bg-sand/50 px-4 py-2 text-start font-medium"
             >
               {s}
@@ -259,7 +174,7 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void ask(input);
+          send(input);
         }}
         className="flex items-end gap-2"
       >
@@ -272,7 +187,7 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                void ask(input);
+                send(input);
               }
             }}
             rows={2}
@@ -293,22 +208,22 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
 
       <button
         type="button"
-        onClick={shareLocation}
-        disabled={locating || !!location}
+        onClick={chat.shareLocation}
+        disabled={chat.locating || !!chat.location}
         className="flex min-h-11 items-center gap-2 text-sm font-medium underline disabled:no-underline disabled:opacity-70"
       >
         <LocateFixed aria-hidden="true" className="h-4 w-4" />
-        {location ? t("locationOn") : locating ? t("locating") : t("shareLocation")}
+        {chat.location ? t("locationOn") : chat.locating ? t("locating") : t("shareLocation")}
       </button>
-      {locationError && (
+      {chat.locationError && (
         <p role="alert" className="text-sm">
           {t("locationError")}
         </p>
       )}
       <p role="status" className="sr-only">
-        {announce}
+        {chat.announce}
       </p>
-    </section>
+    </div>
   );
 }
 
@@ -321,18 +236,12 @@ const SAMARRAI_VOL_PAGE = /^ج\s*(\d+)\s*ص\s*(\d+(?:\s*[-–]\s*\d+)?)$/;
  * English notation when it parses; hadith references and gradings — Arabic
  * citations, kept as written — marked as Arabic.
  */
-function ForeignCitation({ c }: { c: CitationInfo }) {
+export function ForeignCitation({ c }: { c: CitationInfo }) {
   const t = useTranslations("guide");
-  const vol = c.vol ?? "?";
-  const page = c.page ?? "?";
   const m = c.samarrai?.trim().match(SAMARRAI_VOL_PAGE);
   return (
     <>
-      {c.source
-        ? c.source.author
-          ? t("citationBookBy", { title: c.source.title, author: c.source.author, vol, page })
-          : t("citationBook", { title: c.source.title, vol, page })
-        : t("citation", { vol, page })}
+      <BookRef c={c} />
       {c.samarrai && (
         <>
           {" · "}
@@ -356,8 +265,22 @@ function ForeignCitation({ c }: { c: CitationInfo }) {
   );
 }
 
+/**
+ * The book and its place: a named book (always on English pages; on Arabic
+ * pages any book other than Wafa al-Wafa) by volume and page, or page alone
+ * for a one-volume book; else the fixed Wafa al-Wafa line.
+ */
+function BookRef({ c }: { c: CitationInfo }) {
+  const t = useTranslations("guide");
+  const page = c.page ?? "?";
+  if (!c.source) return <>{t("citation", { vol: c.vol ?? "?", page })}</>;
+  const { title, author } = c.source;
+  if (c.vol == null) return <>{author ? t("citationPageBy", { title, author, page }) : t("citationPage", { title, page })}</>;
+  return <>{author ? t("citationBookBy", { title, author, vol: c.vol, page }) : t("citationBook", { title, vol: c.vol, page })}</>;
+}
+
 /** Three-step progress shown until the first words of the answer arrive. */
-function Progress({ stage, facts, elapsed }: { stage?: "search" | "facts"; facts?: number; elapsed: number }) {
+export function Progress({ stage, facts, elapsed }: { stage?: "search" | "facts"; facts?: number; elapsed: number }) {
   const t = useTranslations("guide");
   const steps = [
     { done: stage === "facts", label: stage === "facts" ? t("stepFound", { count: facts ?? 0 }) : t("stepSearch") },

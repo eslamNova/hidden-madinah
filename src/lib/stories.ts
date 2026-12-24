@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { Lang } from "@/lib/i18n";
+import { WAFA_SOURCE_IDS } from "@/lib/constants";
 import { claimText, localizePlace } from "@/lib/i18n-content";
 
 /**
@@ -84,6 +85,7 @@ export async function getHumaneStories(lang: Lang = "ar"): Promise<HumaneStories
     .select(STORY_SELECT)
     .eq("status", "verified")
     .eq("kind", "humane")
+    .in("source_id", WAFA_SOURCE_IDS) // each story cites «وفاء الوفاء»
     .order("vol", { ascending: true, nullsFirst: false })
     .order("page", { ascending: true, nullsFirst: false })
     .order("id", { ascending: true });

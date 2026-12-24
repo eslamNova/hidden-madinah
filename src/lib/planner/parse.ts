@@ -34,6 +34,7 @@ export const PARSE_SCHEMA = {
     mode: { type: "string", enum: ["walk", "car", "unknown"], description: "Only if they said they walk or have a car/taxi." },
   },
   required: ["minutes", "companions", "mobility", "interests", "start", "mode"],
+  additionalProperties: false,
 };
 
 export const PARSE_SYSTEM = `You convert a visitor's request about visiting Seerah sites in Madinah into JSON constraints for a trip planner.

@@ -409,6 +409,93 @@ html[data-immersive] body::before {
     0 0 0 7px rgba(250, 246, 239, 0.35);
 }
 
+/* --------------------------------------------------------------------------
+   قنديل (src/components/qandil): the lantern's idle motion, and the light it
+   casts on the part of the page it is dragged over or dropped on.
+   -------------------------------------------------------------------------- */
+.qandil-bob {
+  animation: qandil-bob 3.4s ease-in-out infinite;
+}
+@keyframes qandil-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.qandil-flicker {
+  animation: qandil-flicker 2.4s ease-in-out infinite;
+}
+@keyframes qandil-flicker {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  40% {
+    filter: brightness(1.12);
+  }
+  65% {
+    filter: brightness(0.92);
+  }
+}
+.qandil-talk {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qandil-talk 0.26s ease-in-out infinite alternate;
+}
+@keyframes qandil-talk {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.qandil-wave {
+  animation: qandil-wave 0.9s ease-in-out infinite alternate;
+}
+@keyframes qandil-wave {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+/* While dragging: every part قنديل can light shows a faint gold outline. */
+html.qandil-dragging [data-qandil] {
+  outline: 2px dashed color-mix(in srgb, var(--color-accent) 60%, transparent);
+  outline-offset: 6px;
+  border-radius: 1rem;
+}
+html.qandil-dragging {
+  user-select: none;
+}
+html.qandil-dragging [data-qandil].qandil-hover,
+[data-qandil].qandil-lit {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 6px;
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--color-accent) 14%, transparent),
+    0 0 60px 12px rgba(242, 181, 68, 0.32);
+  transition:
+    box-shadow 300ms ease,
+    outline-color 300ms ease;
+}
+[data-qandil].qandil-lit {
+  animation: qandil-lit 2s ease-in-out 3;
+}
+@keyframes qandil-lit {
+  50% {
+    box-shadow:
+      0 0 0 14px color-mix(in srgb, var(--color-accent) 20%, transparent),
+      0 0 80px 20px rgba(242, 181, 68, 0.42);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database, Json, Tables } from "@/lib/database.types";
 import { parseTransportOptions, stripVerify, type TransportOption } from "@/lib/content";
 import { PROPHETS_MOSQUE, driveMinutes, formatDistance, haversineKm, walkMinutes, type LatLng } from "@/lib/geo";
+import { WAFA_SOURCE_IDS } from "@/lib/constants";
 import type { Lang } from "@/lib/i18n";
 import { localizePlace } from "@/lib/i18n-content";
 
@@ -53,7 +54,11 @@ export type CitationInfo = {
   hadith: string | null;
   grading: string | null;
   quote: string | null;
-  /** English pages only: the cited book's English title and author, when the sources table has them. */
+  /**
+   * The cited book's title and author in the page's language, when the
+   * sources table has them: on English pages for every book, on Arabic pages
+   * for books other than Wafa al-Wafa (whose Arabic line is a fixed message).
+   */
   source?: { title: string; author: string | null };
 };
 
@@ -94,6 +99,7 @@ type Phrases = {
   fromMosque: (distance: string) => string;
   mosque: string;
   hadith: (ref: string, grading: string | null) => string;
+  book: (title: string, page: number | null) => string;
   level: (level: string) => string;
   humane: string;
   virtue: string;
@@ -140,6 +146,7 @@ const PHRASES: Record<Lang, Phrases> = {
     fromMosque: (distance) => `المسافة من المسجد النبوي: ${distance}.`,
     mosque: "المسجد النبوي",
     hadith: (ref, grading) => `التخريج: ${ref}${grading ? ` (${grading})` : ""}`,
+    book: (title, page) => `المصدر: ${title}${page != null ? ` ص${page}` : ""}`,
     level: (level) => `المستوى ${level}`,
     humane: "موقف إنساني",
     virtue: "فضل",
@@ -175,6 +182,7 @@ const PHRASES: Record<Lang, Phrases> = {
     fromMosque: (distance) => `Distance from the Prophet's Mosque: ${distance}.`,
     mosque: "The Prophet's Mosque",
     hadith: (ref, grading) => `hadith source: ${ref}${grading ? ` (${grading})` : ""}`,
+    book: (title, page) => `source: ${title}${page != null ? `, p. ${page}` : ""}`,
     level: (level) => `level ${level}`,
     humane: "a humane moment",
     virtue: "a virtue",
@@ -310,10 +318,8 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
     includeTopic
       ? db.from("claims").select(claimSelect).eq("status", "verified").is("place_id", null).eq("topic", NULL_PLACE_TOPIC).order("id")
       : Promise.resolve({ data: [] as GuideClaim[], error: null }),
-    // Book titles for the citation list on English pages (Arabic pages name the book in their message).
-    lang === "en"
-      ? db.from("sources").select("id, title_en, author_en")
-      : Promise.resolve({ data: [] as Pick<Tables<"sources">, "id" | "title_en" | "author_en">[], error: null }),
+    // Book titles for the citation list and for the facts of books other than Wafa al-Wafa.
+    db.from("sources").select("id, title_ar, author_ar, title_en, author_en"),
   ]);
   if (placeClaims.error) throw placeClaims.error;
   if (topicClaims.error) throw topicClaims.error;
@@ -326,8 +332,10 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
   const factLines = claims.map((c) => {
     const claimPlace = c.place_id ? byId.get(c.place_id) : undefined;
     const placeName = c.place_id ? (claimPlace ? nameOf(claimPlace) : "") : t.mosque;
-    const src = lang === "en" ? sourceById.get(c.source_id) : undefined;
-    const title = src?.title_en?.trim();
+    const wafa = WAFA_SOURCE_IDS.includes(c.source_id);
+    const src = sourceById.get(c.source_id);
+    const title = (lang === "en" ? src?.title_en : wafa ? null : src?.title_ar)?.trim();
+    const author = (lang === "en" ? src?.author_en : src?.author_ar)?.trim() || null;
     citations.set(c.id, {
       id: c.id,
       place: placeName,
@@ -337,9 +345,15 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
       hadith: c.hadith_ref,
       grading: c.grading,
       quote: c.quote_ar,
-      ...(title ? { source: { title, author: src?.author_en?.trim() || null } } : {}),
+      ...(title ? { source: { title, author } } : {}),
     });
+    // The model is told which book a fact comes from when it isn't Wafa
+    // al-Wafa (the prompt names Wafa as the default).
+    const bookTitle = (lang === "en" && src?.title_en) || src?.title_ar;
+    const bookAuthor = (lang === "en" && src?.author_en) || src?.author_ar;
+    const book = !wafa && bookTitle ? `«${bookTitle}»${bookAuthor ? ` (${bookAuthor})` : ""}` : "";
     const extra = [
+      book ? t.book(book, c.page) : "",
       c.hadith_ref ? t.hadith(c.hadith_ref, c.grading) : "",
       t.level(c.content_level),
       c.kind === "humane" ? t.humane : c.kind === "virtue" ? t.virtue : "",

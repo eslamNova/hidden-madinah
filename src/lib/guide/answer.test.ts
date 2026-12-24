@@ -130,6 +130,13 @@ test("guard: the model's own refusal is replaced by the canonical wording", () =
   assert.deepEqual(g, { type: "refuse", text: refusal("en"), valid: [] });
 });
 
+test("guard: a refusal that also cited facts shows no source list", () => {
+  // "I have no source for that — but here is something else [C12]", labelled refuse:
+  // the canonical refusal replaces the text, so its citations go too.
+  const g = guardAnswer({ raw: "No source for that. But it was built early [C12].\n<<type:refuse>>", question: "What did he eat?", allowed, lang: "en" });
+  assert.deepEqual(g, { type: "refuse", text: refusal("en"), valid: [] });
+});
+
 test("guard: a referral always carries the official link", () => {
   const added = guardAnswer({ raw: "Please ask a scholar about your case.\n<<type:refer>>", question: "Is my prayer valid?", allowed, lang: "en" });
   assert.equal(added.type, "refer");

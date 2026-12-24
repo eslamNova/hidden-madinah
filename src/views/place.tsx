@@ -20,7 +20,7 @@ import { PlaceImage, PlaceholderImage } from "@/components/place/PlaceImage";
 import { RelatedPlaces } from "@/components/place/RelatedPlaces";
 import { SeerahAppCard } from "@/components/place/SeerahAppCard";
 import { SHOW_SEERAH_APP } from "@/lib/constants";
-import { GuideChat } from "@/components/guide/GuideChat";
+import { Qandil } from "@/components/qandil/Qandil";
 import { QrCheckin } from "@/components/place/QrCheckin";
 import { DistanceToHere } from "@/components/place/DistanceToHere";
 import { VisitInfoCard } from "@/components/place/VisitInfoCard";
@@ -82,6 +82,7 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
   const tCommon = await getTranslations("common");
   const tNav = await getTranslations("nav");
   const tSeo = await getTranslations("seo");
+  const tQandil = await getTranslations("qandil");
   const meta = CATEGORY_META[place.category];
   // Verified claims only (RLS + the query's filter); English: reviewed English only.
   const claims = await getPlaceClaims(place.id, lang);
@@ -111,7 +112,12 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
   return (
     <article className="space-y-8 pb-8">
       {/* Full-bleed hero: the photograph introduces the place, title over it. */}
-      <header className="relative min-h-[62dvh] overflow-hidden bg-basalt">
+      <header
+        data-qandil="place"
+        data-qandil-place={place.slug}
+        data-qandil-label={place.name_ar}
+        className="relative min-h-[62dvh] overflow-hidden bg-basalt"
+      >
         {hero ? (
           <PlaceImage
             media={hero}
@@ -197,7 +203,7 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
         )}
 
         {view.story && (
-          <section aria-label={t("story")} className="space-y-3">
+          <section aria-label={t("story")} data-qandil="section" data-qandil-label={t("story")} className="space-y-3">
             <h2 className="text-2xl">{t("story")}</h2>
             <span aria-hidden="true" className="gold-rule block h-px w-16" />
             <p className="whitespace-pre-line text-lg leading-loose">{view.story}</p>
@@ -207,6 +213,8 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
         {view.virtue && (
           <section
             aria-label={t("virtue")}
+            data-qandil="section"
+            data-qandil-label={t("virtue")}
             className="space-y-3 rounded-3xl border-s-4 border-brand bg-surface p-5 shadow-[0_1px_2px_rgba(46,46,51,0.05),0_16px_40px_-16px_rgba(46,46,51,0.18)]"
           >
             <h2 className="text-2xl">{t("virtue")}</h2>
@@ -217,7 +225,12 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
         <WafaClaims claims={claims} lang={lang} />
 
         {view.tips && (
-          <section aria-label={t("tips")} className="space-y-3">
+          <section
+            aria-label={t("tips")}
+            data-qandil="section"
+            data-qandil-label={t("tips")}
+            data-qandil-ask={tQandil("askVisit")}
+            className="space-y-3">
             <h2 className="text-2xl">{t("tips")}</h2>
             <span aria-hidden="true" className="gold-rule block h-px w-16" />
             <p className="whitespace-pre-line text-lg leading-loose">{view.tips}</p>
@@ -246,7 +259,7 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
           </section>
         )}
 
-        <GuideChat place={place.slug} />
+        <Qandil place={place.slug} name={place.name_ar} />
 
         {SHOW_SEERAH_APP && <SeerahAppCard />}
 

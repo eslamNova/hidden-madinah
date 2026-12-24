@@ -267,7 +267,7 @@
     "toolsItems": [
       "Google Analytics — to measure the number of visitors and the most visited pages. It places a cookie in your browser, so we ask you first: it runs only after you agree, and it does not store the full IP address.",
       "Vercel Analytics — a visit counter that uses no cookies and does not identify anyone, so it always runs and does not need your consent.",
-      "Google Gemini — writes the “AI Guide” answers from the approved sources. Only the text of your question is sent to it. On the free plan, Google may use the questions to improve its services, so do not write any personal information in your question."
+      "Anthropic Claude — writes the answers of Qandil, the AI guide, from the approved sources, and reads your request in the trip planner. Only the text of your question or request is sent to it (with an approximate location if you choose to share it), so do not write any personal information in it."
     ],
     "locationTitle": "Location",
     "locationBody": "The “Nearest places to you” feature asks for location permission only when you tap the button, and distances are calculated on your device. If you tap “Share my location” in the AI Guide, an approximate location (accurate to about 100 meters) is sent with your question to calculate distances, and it is not stored. “My Journey” and your progress in journeys stay only on your device.",
@@ -308,12 +308,26 @@
     "stepSearch": "Searching the approved sources…",
     "stepFound": "{count, plural, one {Found {count} documented fact about this site} other {Found {count} documented facts about this site}}",
     "stepWriting": "Writing the answer from them…",
-    "slowNote": "The free service is a little busy right now — the answer is on its way.",
+    "slowNote": "The service is a little busy right now — the answer is on its way.",
     "locationError": "We couldn't find your location — check the location permission in your browser.",
     "citationBook": "{title}, vol. {vol}, p. {page}",
     "citationBookBy": "{title} by {author}, vol. {vol}, p. {page}",
+    "citationPage": "{title}, p. {page}",
+    "citationPageBy": "{title} by {author}, p. {page}",
     "samarraiVolPage": "al-Samarra'i ed., vol. {vol}, p. {page}",
     "translationDisclosure": "In English, the guide translates the reviewed Arabic facts itself; only some of them have a reviewed translation."
+  },
+  "qandil": {
+    "name": "Qandil",
+    "title": "Ask Qandil",
+    "intro": "I'm Qandil, the lantern that lights up this place for you. Drag me from the corner onto any part of the page and I'll tell you about it, or ask me anything.",
+    "ask": "Ask Qandil",
+    "floatingLabel": "Qandil: tap to chat, or drag him onto a part of the page to hear about it",
+    "close": "Close",
+    "continue": "Keep talking with Qandil",
+    "askSection": "Tell me briefly about \"{label}\" here.",
+    "askPlace": "Briefly introduce {name} to me.",
+    "askVisit": "How far is this place, how do I get there, and when should I visit?"
   },
   "journey": {
     "listTitle": "Learning Journeys",

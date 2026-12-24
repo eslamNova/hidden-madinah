@@ -61,7 +61,7 @@ export async function WafaClaims({ claims, lang }: { claims: PlaceClaim[]; lang:
   const more = claims.slice(VISIBLE);
 
   return (
-    <section aria-labelledby="from-wafa" className="space-y-4">
+    <section aria-labelledby="from-wafa" data-qandil="section" data-qandil-label={t("wafaTitle")} className="space-y-4">
       <h2 id="from-wafa" className="text-2xl">
         {t("wafaTitle")}
       </h2>

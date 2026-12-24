@@ -11,6 +11,7 @@
     "test": "node --import tsx --test src/lib/planner/solver.test.ts src/lib/planner/parse.test.ts src/lib/guide/answer.test.ts src/lib/markdown.test.ts src/lib/article-html.test.ts src/lib/article-images.test.ts src/lib/r2.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@google/genai": "^2.27.0",
     "@mapbox/mapbox-gl-rtl-text": "^0.2.3",
     "@supabase/ssr": "^0.12.3",

@@ -41,8 +41,8 @@ export const REVALIDATE_SECONDS = 86400;
 export const CONTACT_EMAIL = "islam.a.i@outlook.com";
 
 /** Shown on /privacy so visitors can see when the notice last changed — update both together. */
-export const PRIVACY_UPDATED = "5 أكتوبر 2026";
-export const PRIVACY_UPDATED_EN = "5 October 2026";
+export const PRIVACY_UPDATED = "24 ديسمبر 2026";
+export const PRIVACY_UPDATED_EN = "24 December 2026";
 export const privacyUpdated = (lang: "ar" | "en") => (lang === "en" ? PRIVACY_UPDATED_EN : PRIVACY_UPDATED);
 
 /** Shown on /sources; update with the page's wording (messages: sources.*). */
@@ -66,6 +66,15 @@ export const WAFA_BOOK = {
   turathId: "23695",
   url: "https://app.turath.io/book/23695",
 } as const;
+
+/**
+ * Claims quoted from «وفاء الوفاء». The place page («من وفاء الوفاء»), the
+ * stories page, the planner, journey stops and llms.txt label every reference
+ * as Wafa al-Wafa, so they show only these claims. Claims from other books
+ * (sources table, e.g. `khatir-fadail`) reach visitors through قنديل, whose
+ * citations name each book.
+ */
+export const WAFA_SOURCE_IDS = ["wafa-dki", "wafa-samarrai"];
 
 /** The critical edition every passage is cross-checked against (row `wafa-samarrai`). */
 export const SAMARRAI_EDITION = {

@@ -1,4 +1,4 @@
-import { generateJson } from "@/lib/ai/gemini";
+import { generateJson } from "@/lib/ai/claude";
 import { PARSE_SCHEMA, PARSE_SYSTEM, malformedFields, parseRequestFallback, sanitizeParsed, type ParsedRequest } from "@/lib/planner/parse";
 
 export const runtime = "nodejs";
@@ -37,12 +37,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Hard budget for the AI: free-tier fallbacks can take longer than the
+    // Hard budget for the AI: a slow model call can take longer than the
     // platform allows, and a visitor shouldn't wait more than a few seconds
     // for something the keyword parser can answer instantly.
     const { data } = await Promise.race([
       generateJson<Partial<ParsedRequest>>({
-        tier: "fast",
         system: PARSE_SYSTEM,
         prompt: text,
         schema: PARSE_SCHEMA,

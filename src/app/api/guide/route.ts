@@ -1,8 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { modelFor, streamText, type Usage } from "@/lib/ai/gemini";
+import { chatModel, streamChat, type ChatTurn, type Usage } from "@/lib/ai/claude";
 import { buildGuideContext, type CitationInfo, type GuideRequestContext } from "@/lib/guide/context";
-import { UNAVAILABLE, systemPrompt } from "@/lib/guide/prompt";
+import { MOOD_ANY_RE, MOOD_LEAD_RE, UNAVAILABLE, isMood, systemBlocks } from "@/lib/guide/prompt";
 import { guardAnswer, parseAnswer, replyLanguage } from "@/lib/guide/answer";
 import type { Lang } from "@/lib/i18n";
 
@@ -11,8 +11,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * POST /api/guide — the AI guide. Streams NDJSON:
+ * POST /api/guide — قنديل, the AI guide. Streams NDJSON:
  *   {"t":"p","s":"search"} / {"t":"p","s":"facts","n":12}  progress
+ *   {"t":"mood","v":"explain"}                         قنديل's face for this reply
  *   {"t":"d","v":"<text delta>"}                       …repeated
  *   {"t":"m","type":"answer|practical|refuse|refer","citations":[…],"replace"?:"…"}
  * `replace` means the server guard rewrote the answer (e.g. a historical
@@ -35,8 +36,8 @@ const db = createClient<Database>(
 );
 
 // Per-instance burst limit: stops one tab from hammering the model. Overall
-// volume is bounded by the Gemini project's own quota, not by a table the
-// public anon key could write to.
+// spend is bounded by the Anthropic workspace's own limits, not by a table
+// the public anon key could write to.
 const hits = new Map<string, number[]>();
 const PER_MINUTE = 8;
 
@@ -71,15 +72,15 @@ export async function POST(request: Request) {
     body.location && Number.isFinite(body.location.lat) && Number.isFinite(body.location.lng)
       ? { lat: Number(body.location.lat), lng: Number(body.location.lng) }
       : undefined;
-  const history = (Array.isArray(body.history) ? body.history : [])
+  const history: ChatTurn[] = (Array.isArray(body.history) ? body.history : [])
     .filter((h) => (h.role === "user" || h.role === "model") && typeof h.text === "string")
     .slice(-6)
-    .map((h) => ({ role: h.role, parts: [{ text: h.text.slice(0, 1500) }] }));
+    .map((h) => ({ role: h.role === "model" ? "assistant" : "user", text: h.text.slice(0, 1500) }));
 
   const started = Date.now();
   const encoder = new TextEncoder();
   let usage: Usage = { inputTokens: 0, outputTokens: 0, cachedTokens: 0 };
-  let usedModel = modelFor("fast");
+  let usedModel = chatModel();
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
         }
       };
       // Progress events let the chat show what is happening while the
-      // (free-tier) model works: searching → N verified facts → writing.
+      // model works: searching → N verified facts → writing.
       send({ t: "p", s: "search" });
       const ctx = await buildGuideContext({
         place: typeof body.place === "string" ? body.place : undefined,
@@ -105,26 +106,54 @@ export async function POST(request: Request) {
         lang: pageLang,
       });
       send({ t: "p", s: "facts", n: ctx.claims.size });
+      const [rules, facts, practical] = systemBlocks(ctx.factsBlock, ctx.practicalBlock, pageLang);
+      // `raw` is the model's text as it arrives; `full` is the reply without
+      // its leading [[mood:…]] line, and everything below works on `full`.
+      let raw = "";
       let full = "";
+      let cut = -1; // where the reply starts in `raw` once the mood line is settled
       let emitted = 0;
       let unavailable = false;
       try {
-        for await (const delta of streamText({
-          tier: "fast",
-          system: systemPrompt(ctx.factsBlock, ctx.practicalBlock, pageLang),
-          contents: [...history, { role: "user", parts: [{ text: question }] }],
+        for await (const delta of streamChat({
+          // Rules and the place's facts are the same on every question about
+          // this place: cache up to the facts; the practical block may carry
+          // the visitor's distance, so it comes after the breakpoint.
+          system: [
+            { type: "text", text: rules },
+            { type: "text", text: facts, cache_control: { type: "ephemeral" } },
+            { type: "text", text: practical },
+          ],
+          turns: [...history, { role: "user", text: question }],
           onUsage: (u) => (usage = u),
           onModel: (m) => (usedModel = m),
         })) {
-          full += delta;
-          // Hold back the tail so the trailing <<type:…>> marker never reaches the screen.
-          const marker = full.indexOf("<<");
+          raw += delta;
+          if (cut < 0) {
+            const head = raw.trimStart();
+            const m = head.match(MOOD_LEAD_RE);
+            if (m) {
+              const v = m[1].toLowerCase();
+              if (isMood(v)) send({ t: "mood", v });
+              cut = raw.length - head.length + m[0].length;
+            } else if (!head || (head.startsWith("[") && head.length < 32 && !head.includes("]]"))) {
+              continue; // the mood line may still be arriving
+            } else {
+              cut = 0; // no mood line: the reply starts right away
+            }
+          }
+          full = raw.slice(cut).trimStart();
+          // Hold back the tail so a trailing <<type:…>> marker (or a stray
+          // mood tag) never reaches the screen.
+          const markers = [full.indexOf("<<"), full.indexOf("[[")].filter((i) => i >= 0);
+          const marker = markers.length ? Math.min(...markers) : -1;
           const safeEnd = marker >= 0 ? marker : Math.max(emitted, full.length - 16);
           if (safeEnd > emitted) {
             send({ t: "d", v: full.slice(emitted, safeEnd) });
             emitted = safeEnd;
           }
         }
+        if (cut < 0) full = raw.trim(); // a reply shorter than the mood check
       } catch (err) {
         console.error("guide model error", err);
         if (parseAnswer(full).body.length > 40) {
@@ -145,7 +174,7 @@ export async function POST(request: Request) {
       // A model outage is not a missing source: say so, don't refuse.
       const { type, text, valid } = unavailable
         ? { type: "refuse" as const, text: UNAVAILABLE[lang], valid: [] as number[] }
-        : guardAnswer({ raw: full, question, allowed: ctx.claims, lang });
+        : guardAnswer({ raw: full.replace(MOOD_ANY_RE, ""), question, allowed: ctx.claims, lang });
 
       // Finish the stream in `full` coordinates: if the final text simply
       // continues what was already shown, send the rest; otherwise replace.

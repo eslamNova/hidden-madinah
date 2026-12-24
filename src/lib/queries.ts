@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/lib/database.types";
 import type { Lang } from "@/lib/i18n";
+import { WAFA_SOURCE_IDS } from "@/lib/constants";
 import { claimText, localizeJourney, localizePlace, localizeQuiz, localizeRoute, localizeStop } from "@/lib/i18n-content";
 
 /**
@@ -232,7 +233,11 @@ export async function getJourney(
   ];
   const claims = new Map<number, ClaimRow>();
   if (ids.length) {
-    const { data: rows, error: claimsErr } = await client.from("claims").select(PUBLIC_CLAIM_COLUMNS).in("id", ids);
+    const { data: rows, error: claimsErr } = await client
+      .from("claims")
+      .select(PUBLIC_CLAIM_COLUMNS)
+      .in("id", ids)
+      .in("source_id", WAFA_SOURCE_IDS); // stop citations are labelled Wafa al-Wafa
     if (claimsErr) throw claimsErr;
     for (const c of rows ?? []) claims.set(c.id, lang === "ar" ? c : { ...c, text_ar: claimText(c, lang) ?? c.text_ar });
   }
@@ -299,6 +304,7 @@ export async function getPlaceClaims(placeId: string, lang: Lang = "ar"): Promis
     .select(PLACE_CLAIM_COLUMNS)
     .eq("place_id", placeId)
     .eq("status", "verified")
+    .in("source_id", WAFA_SOURCE_IDS) // the section is «من وفاء الوفاء»
     .order("vol", { ascending: true, nullsFirst: false })
     .order("page", { ascending: true, nullsFirst: false })
     .order("id", { ascending: true });
@@ -313,6 +319,7 @@ export async function getAllPlaceClaims(lang: Lang = "ar"): Promise<Map<string, 
     .from("claims")
     .select(PLACE_CLAIM_COLUMNS)
     .eq("status", "verified")
+    .in("source_id", WAFA_SOURCE_IDS)
     .not("place_id", "is", null)
     .order("vol", { ascending: true, nullsFirst: false })
     .order("page", { ascending: true, nullsFirst: false })
@@ -354,6 +361,7 @@ export async function getPlannerPlaces(lang: Lang = "ar"): Promise<import("@/lib
     .from("claims")
     .select("place_id, text_ar, text_en, en_reviewed, vol, page, kind, content_level")
     .eq("status", "verified")
+    .in("source_id", WAFA_SOURCE_IDS) // shown with a «وفاء الوفاء» reference
     .not("place_id", "is", null);
   if (claimsErr && !isMissingTable(claimsErr)) throw claimsErr;
 

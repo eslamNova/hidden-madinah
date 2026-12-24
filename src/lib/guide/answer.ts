@@ -160,13 +160,16 @@ export function guardAnswer(opts: {
   let type: AnswerType = parsed.type;
   const norm = normaliseCitations(parsed.body, opts.allowed);
   let text = norm.text;
-  const valid = norm.valid;
+  let valid = norm.valid;
   if (type === "practical" && valid.length === 0 && !isPracticalQuestion(opts.question)) type = "answer";
   if (type === "answer" && valid.length === 0) {
     type = "refuse";
     text = `${REFUSAL[opts.lang]}\n${REFERRAL_LINE[opts.lang]}`;
   } else if (type === "refuse") {
+    // The refusal replaces the whole reply, so nothing it cited is shown:
+    // no source list under "I have no source".
     text = `${REFUSAL[opts.lang]}\n${REFERRAL_LINE[opts.lang]}`;
+    valid = [];
   } else if (type === "refer" && !text.includes(RELIGIOUS_REFERRAL)) {
     text = `${text}\n${REFERRAL_LINE[opts.lang]}`;
   }

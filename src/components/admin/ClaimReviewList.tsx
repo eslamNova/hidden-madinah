@@ -4,12 +4,15 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ExternalLink, Loader2, TriangleAlert, X } from "lucide-react";
+import { WAFA_SOURCE_IDS } from "@/lib/constants";
 import type { Enums, Tables } from "@/lib/database.types";
 import { approveClaimsAction, reviewClaimAction } from "@/app/(ar)/admin/(protected)/claims/actions";
 
-export type ReviewClaim = Tables<"claims">;
+/** A claim with its book (claims.source_id → sources). */
+export type ReviewClaim = Tables<"claims"> & { sources: Pick<Tables<"sources">, "title_ar" | "url"> | null };
 
 const TURATH_BOOK = "https://app.turath.io/book/23695";
+const isWafa = (c: ReviewClaim) => WAFA_SOURCE_IDS.includes(c.source_id);
 
 export function ClaimReviewList({
   claims,
@@ -193,30 +196,42 @@ function ClaimCard({
         <div>
           <dt className="inline font-semibold">{t("source")}: </dt>
           <dd className="inline">
-            <a
-              href={TURATH_BOOK}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 underline"
-            >
-              {t("dkiRef", { vol: claim.vol ?? "?", page: claim.page ?? "?" })}
-              <ExternalLink aria-hidden="true" className="h-4 w-4" />
-            </a>
-          </dd>
-        </div>
-        <div>
-          <dt className="inline font-semibold">{t("samarrai")}: </dt>
-          <dd className="inline">
-            {claim.needs_samarrai_check ? (
-              <span className="inline-flex items-center gap-1 font-medium">
-                <TriangleAlert aria-hidden="true" className="h-4 w-4 text-accent" />
-                {claim.samarrai_ref ? t("samarraiProbable", { ref: claim.samarrai_ref }) : t("samarraiMissing")}
-              </span>
+            {isWafa(claim) ? (
+              <a
+                href={TURATH_BOOK}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 underline"
+              >
+                {t("dkiRef", { vol: claim.vol ?? "?", page: claim.page ?? "?" })}
+                <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              </a>
             ) : (
-              claim.samarrai_ref
+              // Another book (e.g. a modern printed one): its title and page;
+              // the reviewer checks the page in their own copy.
+              <span className="font-medium">
+                {claim.vol != null
+                  ? t("bookVolRef", { title: claim.sources?.title_ar ?? claim.source_id, vol: claim.vol, page: claim.page ?? "?" })
+                  : t("bookRef", { title: claim.sources?.title_ar ?? claim.source_id, page: claim.page ?? "?" })}
+              </span>
             )}
           </dd>
         </div>
+        {isWafa(claim) && (
+          <div>
+            <dt className="inline font-semibold">{t("samarrai")}: </dt>
+            <dd className="inline">
+              {claim.needs_samarrai_check ? (
+                <span className="inline-flex items-center gap-1 font-medium">
+                  <TriangleAlert aria-hidden="true" className="h-4 w-4 text-accent" />
+                  {claim.samarrai_ref ? t("samarraiProbable", { ref: claim.samarrai_ref }) : t("samarraiMissing")}
+                </span>
+              ) : (
+                claim.samarrai_ref
+              )}
+            </dd>
+          </div>
+        )}
         {claim.hadith_ref && (
           <div>
             <dt className="inline font-semibold">{t("hadithRef")}: </dt>
