@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Clock, PartyPopper, RotateCcw, Share2 } from "lucide-react";
 import { localizeHref } from "@/lib/i18n";
 import type { PlayerJourney } from "@/lib/journey-view";
+import { journeyIntroSrc } from "@/lib/narration-audio";
+import { AudioButton } from "@/components/audio/AudioButton";
 import { createClient } from "@/lib/supabase/client";
 import {
   quizAnswers,
@@ -109,9 +111,19 @@ export function JourneyPlayer({
   function renderStep() {
   // ── Intro ──────────────────────────────────────────────────────────────────
   if (step === "intro") {
+    // The introduction read aloud, Arabic pages only (recordings are Arabic).
+    const introAudio = lang === "ar" ? journeyIntroSrc(journey.slug) : null;
     return (
       <section className="space-y-6">
-        {journey.intro && <p className="text-lg leading-loose">{journey.intro}</p>}
+        {journey.intro &&
+          (introAudio ? (
+            <div className="flex items-start gap-3">
+              <p className="flex-1 text-lg leading-loose">{journey.intro}</p>
+              <AudioButton src={introAudio} label={t("introAudio")} className="mt-1" />
+            </div>
+          ) : (
+            <p className="text-lg leading-loose">{journey.intro}</p>
+          ))}
         {lang === "en" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
         <ul className="flex flex-wrap gap-2 text-sm">
           {journey.theme && <li className="rounded-full bg-primary/10 px-3 py-1 font-medium text-brand-dark">{journey.theme}</li>}

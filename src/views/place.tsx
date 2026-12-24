@@ -26,6 +26,8 @@ import { DistanceToHere } from "@/components/place/DistanceToHere";
 import { VisitInfoCard } from "@/components/place/VisitInfoCard";
 import { PlaceMapLazy } from "@/components/map/LazyMaps";
 import { TelegramIconLink } from "@/components/layout/TelegramIconLink";
+import { NarrationPlayer } from "@/components/journey/NarrationPlayer";
+import { placeAudioSrc } from "@/lib/narration-audio";
 
 /**
  * /places/[slug] and /en/places/[slug]. The route files set the request locale
@@ -105,6 +107,8 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
     hero && !hero.singleVariant
       ? place.media.find((m) => m.type === "photo" && (m.thumb_url ?? m.url) === hero.url)
       : undefined;
+  // The recorded reading of this page (Arabic recordings only).
+  const placeAudio = lang === "ar" ? placeAudioSrc(place.slug) : null;
   const galleryMedia = heroPhoto
     ? place.media.filter((m) => m !== heroPhoto)
     : place.media;
@@ -177,6 +181,18 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
             reviewed themselves: say so before the reader meets the story. */}
         {lang === "en" && (
           <p className="text-sm leading-relaxed text-muted">{tCommon("translationNote")}</p>
+        )}
+
+        {/* The page read aloud (summary, quote, story, virtue): Arabic only. */}
+        {placeAudio && (
+          <section aria-label={t("listenTitle")} className="space-y-2">
+            <h2 className="text-lg font-semibold">{t("listenTitle")}</h2>
+            <NarrationPlayer
+              text={[view.summary, view.story, view.virtue].filter(Boolean).join("\n\n")}
+              lang="ar"
+              src={placeAudio}
+            />
+          </section>
         )}
 
         <QrCheckin slug={place.slug} name={place.name_ar} />

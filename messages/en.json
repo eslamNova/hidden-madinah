@@ -57,7 +57,9 @@
       "next": "Next panel",
       "panelOf": "Panel {current} of {total}",
       "openPlace": "Discover this place",
-      "closingTitle": "Start your journey through Madinah's historic sites"
+      "closingTitle": "Start your journey through Madinah's historic sites",
+      "listen": "Listen to the story",
+      "stopListening": "Stop the voice"
     },
     "testimonials": {
       "title": "What visitors say",
@@ -158,7 +160,8 @@
     "wafaRef": "Wafa al-Wafa, vol. {vol}, p. {page}",
     "wafaMore": "{count, plural, one {Show # more fact} other {Show # more facts}}",
     "wafaLess": "Show less",
-    "wafaMethod": "How we check our sources"
+    "wafaMethod": "How we check our sources",
+    "listenTitle": "Listen to this place"
   },
   "map": {
     "title": "Map",
@@ -466,7 +469,8 @@
     },
     "fullText": "Full journey text",
     "fullTextIntro": "The narration of every stop as the journey tells it, with its human moment and its sources in Wafa al-Wafa.",
-    "fullTextMethod": "How we check our sources"
+    "fullTextMethod": "How we check our sources",
+    "introAudio": "Journey introduction"
   },
   "plan": {
     "title": "Plan your visit",

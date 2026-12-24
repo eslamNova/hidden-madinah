@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "@/components/i18n/Link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   BookOpenText,
   ChevronDown,
   ChevronLeft,
   Compass,
+  Pause,
   Play,
   Route as RouteIcon,
   Send,
+  Volume2,
 } from "lucide-react";
+import { homeAudioSrc } from "@/lib/narration-audio";
+import { langOf } from "@/lib/i18n";
 import { SEERAH_APP, SHOW_SEERAH_APP, TELEGRAM_CHANNEL } from "@/lib/constants";
 import {
   LazyMotion,
@@ -116,14 +120,77 @@ export function StoryLanding({ data }: { data: StoryData }) {
     panelRefs.current[i] = el;
   };
 
-  const goTo = (index: number) => {
-    const clamped = Math.max(0, Math.min(total - 1, index));
-    panelRefs.current[clamped]?.scrollIntoView({
-      // An explicit "smooth" overrides CSS scroll-behavior, so the global
-      // reduced-motion rule cannot suppress it — honor the setting here.
-      behavior: reduceMotion ? "auto" : "smooth",
-      block: "start",
-    });
+  const goTo = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(total - 1, index));
+      panelRefs.current[clamped]?.scrollIntoView({
+        // An explicit "smooth" overrides CSS scroll-behavior, so the global
+        // reduced-motion rule cannot suppress it — honor the setting here.
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    },
+    [total, reduceMotion]
+  );
+
+  // ── The story told aloud (Arabic): one recorded clip per panel. While it
+  // plays, the panel on screen is the one being told: a clip's end moves to
+  // the next panel, and a panel the visitor scrolls to starts its own clip.
+  // Panels without a clip (visitor comments) stay a few seconds.
+  const lang = langOf(useLocale());
+  const clips = useMemo(() => {
+    const list: (string | null)[] = Array.from({ length: total }, () => null);
+    list[0] = homeAudioSrc("open");
+    data.featured.forEach((p, i) => (list[featuredStart + i] = homeAudioSrc(`place-${p.slug}`)));
+    list[categoriesIdx] = homeAudioSrc("categories");
+    if (routesIdx >= 0) list[routesIdx] = homeAudioSrc("routes");
+    list[closingIdx] = homeAudioSrc("closing");
+    return list;
+  }, [data.featured, total, categoriesIdx, routesIdx, closingIdx]);
+  const canNarrate = lang === "ar" && !!clips[0];
+  const [narrating, setNarrating] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (!narrating) return;
+    const a = audioRef.current;
+    const src = clips[active];
+    let timer: number | undefined;
+    const advance = () => {
+      if (active >= total - 1) setNarrating(false);
+      else goTo(active + 1);
+    };
+    if (!a || !src) {
+      timer = window.setTimeout(advance, 6000);
+      return () => window.clearTimeout(timer);
+    }
+    const onEnded = () => {
+      timer = window.setTimeout(advance, 600);
+    };
+    a.addEventListener("ended", onEnded);
+    if (!a.src.endsWith(src)) a.src = src;
+    if (a.paused) a.play().catch(() => setNarrating(false));
+    return () => {
+      a.removeEventListener("ended", onEnded);
+      window.clearTimeout(timer);
+      a.pause();
+    };
+  }, [narrating, active, clips, total, goTo]);
+
+  const toggleNarration = () => {
+    if (narrating) {
+      setNarrating(false);
+      return;
+    }
+    // Started inside the tap itself: iOS only lets a tap start sound.
+    const a = audioRef.current ?? (audioRef.current = new Audio());
+    const src = clips[active];
+    if (src) {
+      a.src = src;
+      a.currentTime = 0;
+      a.play().catch(() => setNarrating(false));
+    }
+    setNarrating(true);
   };
 
   const headingId = (i: number) => `${baseId}-panel-${i}`;
@@ -523,6 +590,21 @@ export function StoryLanding({ data }: { data: StoryData }) {
               choke on during the signature scroll. Hint and next-button fade
               instead of blinking in and out. */}
           <div className="pointer-events-none absolute inset-x-0 bottom-28 z-10 flex flex-col items-center gap-2">
+            {canNarrate && (
+              <button
+                type="button"
+                onClick={toggleNarration}
+                aria-pressed={narrating}
+                className="press pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-basalt/80 px-5 text-base font-semibold text-paper shadow-lg"
+              >
+                {narrating ? (
+                  <Pause aria-hidden="true" className="h-5 w-5 text-accent" />
+                ) : (
+                  <Volume2 aria-hidden="true" className="h-5 w-5 text-accent" />
+                )}
+                {narrating ? t("story.stopListening") : t("story.listen")}
+              </button>
+            )}
             <span
               aria-hidden="true"
               className={`rounded-full bg-basalt/75 px-4 py-1 text-sm text-paper transition-opacity duration-300 ${

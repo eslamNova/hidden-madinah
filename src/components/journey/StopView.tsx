@@ -11,6 +11,7 @@ import { narrationSrc } from "@/lib/narration-audio";
 import { addVisit, readVisits, VISITS_EVENT } from "@/lib/visits";
 import { PlaceImage } from "@/components/place/PlaceImage";
 import { Qandil } from "@/components/qandil/Qandil";
+import { AudioButton } from "@/components/audio/AudioButton";
 import { NarrationPlayer } from "./NarrationPlayer";
 
 export function StopView({
@@ -46,6 +47,9 @@ export function StopView({
   const script = kids && stop.scriptKids ? stop.scriptKids : stop.script;
   // The recorded narration of this script when one is installed (else the device's voice reads it).
   const audio = narrationSrc(journeySlug, stop.order, kids && stop.scriptKids ? "kids-ar" : lang === "en" ? "en" : "ar");
+  // The human moment and the reflection read aloud: Arabic pages only.
+  const momentAudio = lang === "ar" ? narrationSrc(journeySlug, stop.order, "moment-ar") : null;
+  const reflectionAudio = lang === "ar" ? narrationSrc(journeySlug, stop.order, "reflection-ar") : null;
   const access = [
     stop.hasStairs === true && { key: "stairs", warn: true, text: t("hasStairs") },
     stop.hasStairs === false && { key: "nostairs", warn: false, text: t("noStairs") },
@@ -97,10 +101,11 @@ export function StopView({
           className="flex gap-3 rounded-2xl border-[1.5px] border-accent/60 bg-sand/60 p-4"
         >
           <Heart aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
-          <div>
+          <div className="flex-1">
             <h3 className="font-semibold">{t("humanMoment")}</h3>
             <p className="leading-relaxed">{stop.humanMoment}</p>
           </div>
+          {momentAudio && <AudioButton src={momentAudio} label={t("humanMoment")} />}
         </aside>
       )}
 
@@ -170,7 +175,10 @@ export function StopView({
           data-qandil-label={t("reflect")}
           className="border-s-4 border-primary ps-4 text-lg italic leading-relaxed"
         >
-          <span className="block text-sm font-semibold not-italic text-brand">{t("reflect")}</span>
+          <span className="flex items-center justify-between gap-2 text-sm font-semibold not-italic text-brand">
+            {t("reflect")}
+            {reflectionAudio && <AudioButton src={reflectionAudio} label={t("reflect")} />}
+          </span>
           {stop.reflection}
         </blockquote>
       )}
