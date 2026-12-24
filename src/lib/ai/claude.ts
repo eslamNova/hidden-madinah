@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
  * trip planner's request reader. Server-side only: ANTHROPIC_API_KEY must
  * never reach the browser (no NEXT_PUBLIC_ prefix).
  *
- *   CLAUDE_MODEL   default claude-opus-5-5; e.g. claude-haiku-5-5 to cut cost
+ *   CLAUDE_MODEL   default claude-haiku-5-5 (the cheapest); set e.g. claude-opus-5-5 only on purpose
  *   CLAUDE_EFFORT  default low (short grounded answers don't need more)
  *
  * Offline content scripts still use src/lib/ai/gemini.ts.
@@ -21,7 +21,7 @@ export function claude(): Anthropic {
   return client;
 }
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
+export const DEFAULT_MODEL = "claude-haiku-5-5";
 
 export function chatModel(): string {
   return process.env.CLAUDE_MODEL?.trim() || DEFAULT_MODEL;
