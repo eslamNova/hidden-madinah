@@ -1,5 +1,6 @@
 "use client";
 
+import { NewTabNote } from "@/components/layout/NewTabNote";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "@/components/i18n/Link";
 import { useLocale, useTranslations } from "next-intl";
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { homeAudioSrc } from "@/lib/narration-audio";
 import { langOf } from "@/lib/i18n";
+import { setAutoplay, takeFloor, useAutoplay } from "@/lib/autoplay";
 import { SEERAH_APP, SHOW_SEERAH_APP, TELEGRAM_CHANNEL } from "@/lib/constants";
 import {
   LazyMotion,
@@ -169,6 +171,7 @@ export function StoryLanding({ data }: { data: StoryData }) {
     };
     a.addEventListener("ended", onEnded);
     if (!a.src.endsWith(src)) a.src = src;
+    takeFloor(a);
     if (a.paused) a.play().catch(() => setNarrating(false));
     return () => {
       a.removeEventListener("ended", onEnded);
@@ -180,8 +183,10 @@ export function StoryLanding({ data }: { data: StoryData }) {
   const toggleNarration = () => {
     if (narrating) {
       setNarrating(false);
+      setAutoplay(false); // stopping it is a wish for quiet on the next visit too
       return;
     }
+    setAutoplay(true);
     // Started inside the tap itself: iOS only lets a tap start sound.
     const a = audioRef.current ?? (audioRef.current = new Audio());
     const src = clips[active];
@@ -192,6 +197,21 @@ export function StoryLanding({ data }: { data: StoryData }) {
     }
     setNarrating(true);
   };
+
+  // The story starts telling itself; refused before a first tap, it waits for one.
+  useAutoplay(canNarrate ? clips[0] : null, async () => {
+    const a = audioRef.current ?? (audioRef.current = new Audio());
+    const src = clips[active];
+    if (!src) return false;
+    a.src = src;
+    try {
+      await a.play();
+      setNarrating(true);
+      return true;
+    } catch {
+      return false;
+    }
+  });
 
   const headingId = (i: number) => `${baseId}-panel-${i}`;
 
@@ -547,7 +567,7 @@ export function StoryLanding({ data }: { data: StoryData }) {
                       rel="noopener noreferrer"
                       className="press inline-flex min-h-12 items-center rounded-xl border border-paper/30 px-4 text-sm font-semibold text-paper"
                     >
-                      {tSeerah("appStore")}
+                      {tSeerah("appStore")}<NewTabNote />
                     </a>
                     <a
                       href={SEERAH_APP.googlePlay}
@@ -555,7 +575,7 @@ export function StoryLanding({ data }: { data: StoryData }) {
                       rel="noopener noreferrer"
                       className="press inline-flex min-h-12 items-center rounded-xl border border-paper/30 px-4 text-sm font-semibold text-paper"
                     >
-                      {tSeerah("googlePlay")}
+                      {tSeerah("googlePlay")}<NewTabNote />
                     </a>
                   </div>
                 </div>
@@ -572,7 +592,7 @@ export function StoryLanding({ data }: { data: StoryData }) {
                   className="press inline-flex min-h-12 items-center gap-2.5 rounded-2xl border border-paper/20 bg-basalt/50 px-4 text-paper"
                 >
                   <Send aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
-                  <span className="text-sm font-semibold">{tTelegram("short")}</span>
+                  <span className="text-sm font-semibold">{tTelegram("short")}<NewTabNote /></span>
                   <ChevronLeft aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60 ltr:-scale-x-100" />
                 </a>
               </StoryItem>
@@ -593,9 +613,10 @@ export function StoryLanding({ data }: { data: StoryData }) {
             {canNarrate && (
               <button
                 type="button"
+                data-audio-control
                 onClick={toggleNarration}
                 aria-pressed={narrating}
-                className="press pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-basalt/80 px-5 text-base font-semibold text-paper shadow-lg"
+                className="press pointer-events-auto absolute bottom-1 start-3 flex min-h-12 max-w-[8.5rem] items-center gap-2 rounded-full bg-basalt/85 px-4 text-sm font-semibold leading-tight text-paper shadow-lg"
               >
                 {narrating ? (
                   <Pause aria-hidden="true" className="h-5 w-5 text-accent" />
@@ -615,7 +636,14 @@ export function StoryLanding({ data }: { data: StoryData }) {
             </span>
             <button
               type="button"
-              onClick={() => goTo(active + 1)}
+              onClick={() => {
+                const next = Math.min(active + 1, total - 1);
+                goTo(next);
+                // A screen reader moves with the picture: on to the next panel's heading.
+                const heading = document.getElementById(headingId(next));
+                heading?.setAttribute("tabindex", "-1");
+                heading?.focus({ preventScroll: true });
+              }}
               aria-label={t("story.next")}
               tabIndex={active === total - 1 ? -1 : 0}
               className={`press flex h-14 w-14 items-center justify-center rounded-full bg-paper text-basalt shadow-lg transition-opacity duration-300 ${

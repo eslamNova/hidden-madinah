@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { LoaderCircle, Pause, Play, Square, Volume2 } from "lucide-react";
 import type { Lang } from "@/lib/i18n";
+import { takeFloor, useAutoplay } from "@/lib/autoplay";
+import { AutoplayToggle } from "@/components/audio/AutoplayToggle";
 
 /**
  * Plays a stop's narration: the recorded MP3 when there is one (`src`, see
@@ -42,8 +44,8 @@ function chunks(text: string): string[] {
   return out;
 }
 
-/** Preferred voice languages, best first: Saudi Arabic, then British, American or any English. */
-const VOICE_PREFS: Record<Lang, string[]> = { ar: ["ar-sa", "ar"], en: ["en-gb", "en-us", "en"] };
+/** Preferred voice languages, best first: Saudi Arabic; British, American or any English; Pakistani or any Urdu. */
+const VOICE_PREFS: Record<Lang, string[]> = { ar: ["ar-sa", "ar"], en: ["en-gb", "en-us", "en"], ur: ["ur-pk", "ur-in", "ur"] };
 
 function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
   // Some Android engines report "en_US" rather than "en-US".
@@ -78,6 +80,9 @@ export function NarrationPlayer({ text, lang = "ar", src = null }: { text: strin
     if (wasPlaying && speech.supported) speech.play(false);
   });
 
+  // A recording starts by itself (src/lib/autoplay.ts); the device's voice only when asked.
+  useAutoplay(recorded ? src : null, () => rec.play(true));
+
   if (!recorded && speech.supported === false) return null;
 
   const state = recorded ? rec.state : speech.state;
@@ -88,7 +93,7 @@ export function NarrationPlayer({ text, lang = "ar", src = null }: { text: strin
   };
 
   return (
-    <div className="space-y-2 rounded-2xl bg-primary/10 p-3">
+    <div data-audio-control className="space-y-2 rounded-2xl bg-primary/10 p-3">
       <div className="flex flex-wrap items-center gap-2">
         {state === "playing" ? (
           <button
@@ -106,7 +111,7 @@ export function NarrationPlayer({ text, lang = "ar", src = null }: { text: strin
         ) : (
           <button
             type="button"
-            onClick={() => (recorded ? rec.play() : speech.play())}
+            onClick={() => (recorded ? void rec.play() : speech.play())}
             className="flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 text-lg font-semibold text-paper"
           >
             {state === "paused" ? <Play aria-hidden="true" className="h-5 w-5" /> : <Volume2 aria-hidden="true" className="h-5 w-5" />}
@@ -159,6 +164,7 @@ export function NarrationPlayer({ text, lang = "ar", src = null }: { text: strin
           </span>
         </div>
       )}
+      {recorded && <AutoplayToggle />}
       {recorded && <audio ref={rec.ref} preload="none" />}
       {!recorded && !speech.hasVoice && <p className="text-sm text-muted">{t(lang === "ar" ? "noVoice" : "noVoiceEn")}</p>}
     </div>
@@ -222,8 +228,8 @@ function useSpeech(text: string, lang: Lang, rate: number) {
       current.current = i;
       const u = new SpeechSynthesisUtterance(parts.current[i]);
       const voice = pickVoice(lang);
-      // English follows the chosen voice (an en-US voice reads as en-US).
-      u.lang = lang === "ar" ? "ar-SA" : voice?.lang.replace(/_/g, "-") || "en-GB";
+      // English and Urdu follow the chosen voice (an en-US voice reads as en-US).
+      u.lang = lang === "ar" ? "ar-SA" : voice?.lang.replace(/_/g, "-") || (lang === "ur" ? "ur-PK" : "en-GB");
       if (voice) u.voice = voice;
       u.rate = rateRef.current;
       u.onstart = () => {
@@ -316,6 +322,7 @@ function useRecording(src: string | null, rate: number, onFail: (src: string, wa
       [
         "playing",
         () => {
+          takeFloor(a);
           setLoading(false);
           setState("playing");
         },
@@ -372,21 +379,28 @@ function useRecording(src: string | null, rate: number, onFail: (src: string, wa
     a.playbackRate = rate;
   }, [rate, src]);
 
-  const play = () => {
+  /** `auto`: started by the page, so a refusal or a failed load stays quiet. False when it didn't start. */
+  const play = async (auto = false): Promise<boolean> => {
     const a = ref.current;
-    if (!a) return;
-    wanted.current = true;
+    if (!a) return false;
+    takeFloor(a);
+    wanted.current = !auto;
     setState("playing");
     if (a.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) setLoading(true);
-    a.play().catch(() => {
+    try {
+      await a.play();
+      wanted.current = true;
+      return true;
+    } catch {
       // A failed load also fires "error" (→ the device's voice); pause, stop
       // and a new recording abort play() on purpose. Anything else (an
       // autoplay policy) just stops.
-      if (a.error || !wanted.current) return;
+      if (a.error || (!wanted.current && !auto)) return false;
       wanted.current = false;
       setLoading(false);
       setState("idle");
-    });
+      return false;
+    }
   };
 
   const pause = () => {

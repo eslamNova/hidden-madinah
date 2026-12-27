@@ -65,6 +65,13 @@ export function replyLanguage(question: string, pageLang: Lang = "ar"): Lang {
   const arabic = (question.match(/[؀-ۿ]/g) ?? []).length;
   const latin = (question.match(/[A-Za-z]/g) ?? []).length;
   if (pageLang === "en") return arabic > latin ? "ar" : "en";
+  if (pageLang === "ur") {
+    if (latin > arabic) return "en";
+    // Same script: letters only Arabic uses against letters only Urdu uses; a tie is Urdu.
+    const arabicOnly = (question.match(/[ةيكىأإؤ]/g) ?? []).length;
+    const urduOnly = (question.match(/[ٹڈڑںےۓہھیکگپچژ]/g) ?? []).length;
+    return arabicOnly > urduOnly ? "ar" : "ur";
+  }
   return arabic >= latin ? "ar" : "en";
 }
 
@@ -73,7 +80,7 @@ export function replyLanguage(question: string, pageLang: Lang = "ar"): Lang {
  * labelled practical without citations is judged like a factual answer.
  */
 const PRACTICAL_AR_RE =
-  /كم\s|يبعد|بُعد|مسافة|أمشي|امشي|مشيًا|مشيا|تاكسي|سيارة|أجرة|مواصلات|مفتوح|يفتح|يغلق|أوقات|وقت الزيارة|درج|كبار السن|كبير السن|كرسي|عربية|أقرب|قريب|موقف/;
+  /كم\s|يبعد|بُعد|مسافة|أمشي|امشي|مشيًا|مشيا|تاكسي|سيارة|أجرة|مواصلات|مفتوح|يفتح|يغلق|أوقات|وقت الزيارة|درج|كبار السن|كبير السن|كرسي|عربية|أقرب|قريب|موقف|بعيد|أبعد|ابعد|موقعي|أوصل|اوصل|أصل إلي|أروح|اروح|أذهب|اذهب|أزور|ازور|أبدأ/;
 
 // English: whole words only ("car" must not match "care", "near" not "nearly"),
 // and phrasings that ask about the visit rather than about history ("how long
@@ -138,8 +145,12 @@ const VISIT_EN_RE = new RegExp(
 const HISTORY_EN_RE =
   /\b(?:prophet|messenger|companions?|sahaba|caliph|abu\s+bakr|umar|uthman|ali|muhajirun|ansar|hijrah?|battle|revelation|did|was|were|happened|story|history|built|founded)\b/i;
 
+// Urdu: distance, walking, transport, fares, opening, access, nearness, best time.
+const PRACTICAL_UR_RE =
+  /کتنی دور|کتنا دور|کتنے فاصلے|فاصلہ|پیدل|ٹیکسی|گاڑی|بس سے|کرایہ|کرائے|ٹرانسپورٹ|کھلا|کھلتا|کھلتی|بند ہو|اوقات|کب جا|کس وقت|بہترین وقت|سیڑھی|سیڑھیاں|بزرگ|بوڑھ|وہیل چیئر|معذور|قریب|نزدیک|سب سے پاس|پارکنگ|کیسے پہنچ|کیسے جا|اگلا پڑاؤ|اگلی منزل|وضو|بیت الخلاء/;
+
 export function isPracticalQuestion(question: string): boolean {
-  if (PRACTICAL_AR_RE.test(question)) return true;
+  if (PRACTICAL_AR_RE.test(question) || PRACTICAL_UR_RE.test(question)) return true;
   if (!PRACTICAL_EN_RE.test(question)) return false;
   return VISIT_EN_RE.test(question) || !HISTORY_EN_RE.test(question);
 }

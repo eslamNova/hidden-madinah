@@ -133,7 +133,7 @@ export function TestimonialForm({ journeySlug, lang, preview }: { journeySlug: s
           maxLength={bodyMax}
           aria-invalid={bodyProblem || undefined}
           aria-describedby={bodyProblem ? `${bodyError} ${bodyHint}` : bodyHint}
-          className="w-full rounded-xl border border-ink/20 bg-paper p-3 text-lg leading-relaxed"
+          className="w-full rounded-xl border border-ink/45 bg-surface p-3 text-lg leading-relaxed"
         />
         <p id={bodyHint} className="flex flex-wrap justify-between gap-x-3 text-sm text-muted">
           <span>{t("bodyHint", { min: bodyMin, max: bodyMax })}</span>
@@ -159,7 +159,7 @@ export function TestimonialForm({ journeySlug, lang, preview }: { journeySlug: s
           maxLength={nameMax}
           autoComplete="nickname"
           aria-describedby={nameHint}
-          className="min-h-12 w-full rounded-xl border border-ink/20 bg-paper px-3 text-lg"
+          className="min-h-12 w-full rounded-xl border border-ink/45 bg-surface px-3 text-lg"
         />
         <p id={nameHint} className="text-sm text-muted">
           {t("nameHint")}

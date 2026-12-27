@@ -16,7 +16,10 @@ import {
   type ArticleStatus,
 } from "@/lib/article-format";
 import { arabicIncludes } from "@/lib/arabic";
-import type { Lang } from "@/lib/i18n";
+import type { Lang as SiteLang } from "@/lib/i18n";
+
+/** Articles are written in Arabic and English (no Urdu articles yet). */
+type Lang = Exclude<SiteLang, "ur">;
 import { markdownToHtml } from "@/lib/markdown";
 import { RichTextEditor, UploadNotice } from "@/components/admin/RichTextEditor";
 import { useImageUpload } from "@/components/admin/image-upload";

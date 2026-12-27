@@ -61,15 +61,15 @@ export function PlaceCard({
   return (
     <Link
       href={`/places/${encodeURIComponent(place.slug)}`}
-      data-qandil="place"
-      data-qandil-place={place.slug}
-      data-qandil-label={place.name_ar}
+      data-anees="place"
+      data-anees-place={place.slug}
+      data-anees-label={place.name_ar}
       className="card-lift group relative flex h-full flex-col justify-end overflow-hidden rounded-2xl bg-basalt shadow-md"
     >
       {place.thumb ? (
         <PlaceImage
           media={place.thumb}
-          alt={place.name_ar}
+          alt=""
           sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px"
           className="absolute inset-0 h-full w-full object-cover"
           priority={priority}

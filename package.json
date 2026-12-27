@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "audio:install": "tsx scripts/audio/install-narration.mts",
-    "test": "node --import tsx --test src/lib/planner/solver.test.ts src/lib/planner/parse.test.ts src/lib/guide/answer.test.ts src/lib/markdown.test.ts src/lib/article-html.test.ts src/lib/article-images.test.ts src/lib/r2.test.ts"
+    "test": "node --import tsx --test src/lib/planner/solver.test.ts src/lib/planner/parse.test.ts src/lib/guide/answer.test.ts src/lib/markdown.test.ts src/lib/article-html.test.ts src/lib/article-images.test.ts src/lib/r2.test.ts src/lib/i18n.test.ts src/lib/guide/retrieve.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

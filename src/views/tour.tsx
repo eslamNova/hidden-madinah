@@ -35,7 +35,7 @@ export async function TourView({ lang }: { lang: Lang }) {
   const places = await getPublishedPlaces(lang);
   const slides = [
     ...nabawiSlides(t("nabawiName"), t("nabawiSummary")),
-    ...toTourSlides(places),
+    ...toTourSlides(places, lang),
   ];
 
   // -mb-28 cancels the layout's pb-28: the tour owns the whole viewport

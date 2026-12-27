@@ -96,12 +96,12 @@ export async function StoriesView({ lang }: { lang: Lang }) {
     <>
       <PageHero photo={HERO_IMAGES[(day + 5) % HERO_IMAGES.length] ?? null} title={t("title")} subtitle={t("subtitle")} />
       <div className="mx-auto max-w-3xl space-y-6 px-4 pb-10 pt-8">
-        <p className="text-lg leading-relaxed">{t("intro")}</p>
-        {lang === "en" && stories.length > 0 && <p className="text-sm leading-relaxed text-muted">{tc("translationNote")}</p>}
+        <p className="text-lg leading-relaxed">{t(stories.some((s) => s.book) ? "introBooks" : "intro")}</p>
+        {lang !== "ar" && stories.length > 0 && <p className="text-sm leading-relaxed text-muted">{tc("translationNote")}</p>}
 
         {stories.length === 0 ? (
           <div className="card-elevated space-y-4 p-8 text-center text-lg">
-            {lang === "en" && untranslated > 0 ? (
+            {lang !== "ar" && untranslated > 0 ? (
               <>
                 <p className="text-muted">{t("notInEnglish")}</p>
                 <p>{arabicLink}</p>
@@ -122,7 +122,7 @@ export async function StoriesView({ lang }: { lang: Lang }) {
           <StoryBrowser stories={stories} groups={groups} />
         )}
 
-        {lang === "en" && stories.length > 0 && untranslated > 0 && (
+        {lang !== "ar" && stories.length > 0 && untranslated > 0 && (
           <p className="text-center text-muted">
             {t("moreInArabic")} {arabicLink}
           </p>

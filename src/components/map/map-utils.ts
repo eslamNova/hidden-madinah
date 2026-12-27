@@ -3,7 +3,7 @@ import {
   setRTLTextPlugin,
   type Map as MaplibreMap,
 } from "maplibre-gl";
-import type { Lang } from "@/lib/i18n";
+import { isRtl, type Lang } from "@/lib/i18n";
 import { RTL_TEXT_PLUGIN_URL } from "@/lib/maps";
 
 /**
@@ -29,10 +29,13 @@ export function ensureRtlTextPlugin(): void {
  * local (Arabic) name.
  */
 export function applyMapLabels(map: MaplibreMap, lang: Lang): void {
+  // Urdu readers read the Arabic script: Urdu names first, then the Arabic ones.
   const field =
     lang === "ar"
       ? ["coalesce", ["get", "name:ar"], ["get", "name"]]
-      : ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]];
+      : lang === "ur"
+        ? ["coalesce", ["get", "name:ur"], ["get", "name:ar"], ["get", "name"]]
+        : ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]];
   for (const layer of map.getStyle().layers ?? []) {
     if (layer.type !== "symbol") continue;
     const current = map.getLayoutProperty(layer.id, "text-field");
@@ -53,7 +56,7 @@ export function applyArabicLabels(map: MaplibreMap): void {
  * holds the inline-start corner on every page.
  */
 export function mapControlCorner(lang: Lang): "top-left" | "top-right" {
-  return lang === "ar" ? "top-left" : "top-right";
+  return isRtl(lang) ? "top-left" : "top-right";
 }
 
 /**
@@ -62,10 +65,10 @@ export function mapControlCorner(lang: Lang): "top-left" | "top-right" {
  * (absolutely positioned so the marker anchor and hit target stay exact —
  * halo text-shadow keeps it readable over any tile).
  */
-export function createPinElement(color: string, label: string): HTMLButtonElement {
+export function createPinElement(color: string, label: string, spoken = label): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-label", spoken);
   // NEVER set `position` on the button itself: maplibre's .maplibregl-marker
   // class positions the marker absolutely, and an inline value overrides it —
   // every pin would fall back into normal flow and pile up at the map edges.
@@ -128,9 +131,19 @@ export function createPinElement(color: string, label: string): HTMLButtonElemen
   return button;
 }
 
+/** MapLibre's own spoken labels, in the page's language. */
+export const mapLocale = (t: (key: "title" | "zoomIn" | "zoomOut" | "findMe") => string): Record<string, string> => ({
+  "Map.Title": t("title"),
+  "NavigationControl.ZoomIn": t("zoomIn"),
+  "NavigationControl.ZoomOut": t("zoomOut"),
+  "GeolocateControl.FindMyLocation": t("findMe"),
+});
+
 /** Numbered stop pin for route maps (Western numerals). */
 export function createNumberedPinElement(n: number, color = "#1F5C3D"): HTMLDivElement {
   const el = document.createElement("div");
+  // The stops are listed in full below the map.
+  el.setAttribute("aria-hidden", "true");
   Object.assign(el.style, {
     width: "34px",
     height: "34px",

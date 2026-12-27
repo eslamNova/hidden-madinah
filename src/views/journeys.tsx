@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import Link from "@/components/i18n/Link";
 import { getTranslations } from "next-intl/server";
-import { BookHeart, ChevronLeft, Clock, Footprints, Newspaper } from "lucide-react";
+import { Baby, BookHeart, ChevronLeft, Clock, Footprints, Newspaper } from "lucide-react";
 import { coverImage } from "@/lib/content";
 import { HERO_IMAGES } from "@/lib/hero-images";
 import type { Lang } from "@/lib/i18n";
-import { hasEnglishVersion, journeyTexts } from "@/lib/journey-view";
+import { hasVersion, journeyTexts } from "@/lib/journey-view";
+import { kidsBooks } from "@/lib/kids";
 import { pageMetadata, shareImageOf } from "@/lib/page-metadata";
 import { getPublishedJourneys } from "@/lib/queries";
 import { PageHero } from "@/components/layout/PageHero";
@@ -28,7 +29,7 @@ const normalizeTags = (tags: string[] | null | undefined) =>
 export async function journeysMetadata(lang: Lang): Promise<Metadata> {
   const t = await getTranslations("journey");
   const all = await getPublishedJourneys(lang);
-  const first = (lang === "en" ? all.filter(hasEnglishVersion) : all)[0];
+  const first = all.filter((j) => hasVersion(j, lang))[0];
   return pageMetadata({
     lang,
     path: "/journeys",
@@ -42,7 +43,7 @@ export async function JourneysView({ lang }: { lang: Lang }) {
   const t = await getTranslations("journey");
   const tp = await getTranslations("plan");
   const all = await getPublishedJourneys(lang);
-  const journeys = lang === "en" ? all.filter(hasEnglishVersion) : all;
+  const journeys = all.filter((j) => hasVersion(j, lang));
   const arabicOnly = all.length - journeys.length;
 
   // Unknown tags still filter, under a readable form of their own spelling
@@ -141,6 +142,20 @@ export async function JourneysView({ lang }: { lang: Lang }) {
           <p className="text-center text-muted">
             {t("moreInArabic")} {arabicLink}
           </p>
+        )}
+
+        {/* Children's storybooks (Arabic only). */}
+        {lang === "ar" && kidsBooks().length > 0 && (
+          <Link href="/kids" className="card-elevated card-lift flex min-h-20 items-center gap-4 p-5">
+            <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-brand">
+              <Baby className="h-6 w-6" />
+            </span>
+            <span className="min-w-0 flex-1 space-y-1">
+              <span className="block text-xl font-semibold">{t("kidsCardTitle")}</span>
+              <span className="block leading-relaxed text-muted">{t("kidsCardText")}</span>
+            </span>
+            <ChevronLeft aria-hidden="true" className="h-6 w-6 shrink-0 text-brand" />
+          </Link>
         )}
 
         {/* The humane stories live on their own page; journeys are where a

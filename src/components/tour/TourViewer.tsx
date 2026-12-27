@@ -20,6 +20,8 @@ export type TourSlide = {
   height: number;
   durationSeconds: number | null;
   caption: string | null;
+  /** What the photo shows, for visitors who can't see it. */
+  alt?: string | null;
   placeName: string;
   /** null for chapters that are not a place (المسجد النبوي). */
   placeSlug: string | null;
@@ -84,6 +86,7 @@ function TourVideo({
         ref={ref}
         src={slide.url}
         poster={slide.poster?.url}
+        aria-label={slide.caption ?? slide.placeName}
         muted={muted}
         playsInline
         // "metadata", not "auto": auto downloads the ENTIRE mp4 for the previous
@@ -131,10 +134,13 @@ function TourVideo({
 export function TourViewer({
   slides,
   exitHref = "/",
+  title,
 }: {
   slides: TourSlide[];
   /** Where the exit button returns to ("/" for the site tour, the place page for a place tour). */
   exitHref?: string;
+  /** The page's heading for screen readers (a place tour names its place). */
+  title?: string;
 }) {
   const t = useTranslations("tour");
   const tPlaces = useTranslations("places");
@@ -142,6 +148,10 @@ export function TourViewer({
   const slideRefs = useRef<(HTMLElement | null)[]>([]);
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(true);
+  // Someone who asked their device for less motion starts the show themselves.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
+  }, []);
   const [muted, setMuted] = useState(true);
   // Clean view: media only — no text, scrim, progress or controls. Tapping the
   // media (or the eye button / Escape) toggles it.
@@ -239,11 +249,81 @@ export function TourViewer({
 
   return (
     <div className="relative bg-basalt">
+      <h1 className="sr-only">{title ?? t("title")}</h1>
+
+      {/* First in reading order: a screen reader meets "end" and "pause" before the slides. */}
+      {/* Fixed chrome: big labeled exit, counter, sound (videos), clean view,
+          pause/play. Fades out in clean view; a tap on the media brings it back. */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-2 z-10 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-opacity duration-300 ${uiHidden ? "opacity-0" : "opacity-100"}`}
+        {...(uiHidden && { inert: true })}
+      >
+        <Link
+          href={exitHref}
+          aria-label={t("exit")}
+          className="press pointer-events-auto flex min-h-14 items-center gap-2 rounded-full border border-paper/25 bg-paper px-5 text-lg font-semibold text-basalt shadow-lg"
+        >
+          <X aria-hidden="true" className="h-6 w-6" />
+          {t("exitShort")}
+        </Link>
+        <div className="pointer-events-auto flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="ltr-nums rounded-full border border-paper/15 bg-basalt/85 px-4 py-1.5 text-sm font-medium text-paper shadow-lg"
+          >
+            {`${current + 1} / ${slides.length}`}
+          </span>
+          {currentSlide?.kind === "video" && (
+            <button
+              type="button"
+              onClick={() => setMuted((m) => !m)}
+                            aria-label={muted ? t("unmute") : t("mute")}
+              className="press flex h-12 w-12 items-center justify-center rounded-full border border-paper/15 bg-basalt/85 text-paper shadow-lg"
+            >
+              {muted ? (
+                <VolumeX aria-hidden="true" className="h-5 w-5" />
+              ) : (
+                <Volume2 aria-hidden="true" className="h-5 w-5" />
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleUi}
+            aria-pressed={uiHidden}
+            aria-label={uiHidden ? t("showUi") : t("hideUi")}
+            className="press flex h-12 w-12 items-center justify-center rounded-full border border-paper/15 bg-basalt/85 text-paper shadow-lg"
+          >
+            {uiHidden ? (
+              <Eye aria-hidden="true" className="h-5 w-5" />
+            ) : (
+              <EyeOff aria-hidden="true" className="h-5 w-5" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPlaying((v) => !v)}
+            aria-label={playing ? t("pauseTour") : t("playTour")}
+            className="press flex h-12 w-12 items-center justify-center rounded-full border border-paper/15 bg-basalt/85 text-paper shadow-lg"
+          >
+            {playing ? (
+              <Pause aria-hidden="true" className="h-5 w-5" fill="currentColor" />
+            ) : (
+              <Play aria-hidden="true" className="h-5 w-5" fill="currentColor" />
+            )}
+          </button>
+        </div>
+      </div>
+
       <div
         ref={containerRef}
         tabIndex={0}
         role="region"
         aria-label={t("regionLabel")}
+        // Reading or tabbing through a slide must not be cut short by the next one.
+        onFocusCapture={(e) => {
+          if (e.target !== e.currentTarget) pause();
+        }}
         onWheel={pause}
         onTouchMove={pause}
         onKeyDown={(e) => {
@@ -252,7 +332,7 @@ export function TourViewer({
         // A tap on the media itself toggles the clean view; taps on buttons and
         // links inside the slide keep their own meaning.
         onClick={(e) => {
-          if ((e.target as HTMLElement).closest("a, button")) return;
+          if (!(e.target as HTMLElement).matches("img, video")) return;
           toggleUi();
         }}
         className="story-viewport scrollbar-hidden snap-y snap-mandatory overflow-y-auto overscroll-y-contain"
@@ -271,7 +351,7 @@ export function TourViewer({
               {s.kind === "photo" ? (
                 <PlaceImage
                   media={{ url: s.url, width: s.width, height: s.height }}
-                  alt={s.caption ?? s.placeName}
+                  alt={s.alt ?? s.caption ?? ""}
                   sizes="100vw"
                   capMobile
                   priority={near}
@@ -326,6 +406,7 @@ export function TourViewer({
                       className="press pointer-events-auto mt-1 inline-flex min-h-12 items-center gap-1.5 rounded-2xl bg-paper/95 px-5 text-base font-semibold text-primary-dark shadow-lg"
                     >
                       {t("openPlace")}
+                      <span className="sr-only">: {s.placeName}</span>
                       <ChevronLeft aria-hidden="true" className="h-5 w-5 ltr:-scale-x-100" />
                     </Link>
                   )}
@@ -365,74 +446,11 @@ export function TourViewer({
         />
       </div>
 
-      {/* Fixed chrome: big labeled exit, counter, sound (videos), clean view,
-          pause/play. Fades out in clean view; a tap on the media brings it back. */}
-      <div
-        className={`pointer-events-none absolute inset-x-0 top-2 z-10 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-opacity duration-300 ${uiHidden ? "opacity-0" : "opacity-100"}`}
-        {...(uiHidden && { inert: true })}
-      >
-        <Link
-          href={exitHref}
-          aria-label={t("exit")}
-          className="press pointer-events-auto flex min-h-14 items-center gap-2 rounded-full border border-paper/25 bg-paper px-5 text-lg font-semibold text-basalt shadow-lg"
-        >
-          <X aria-hidden="true" className="h-6 w-6" />
-          {t("exitShort")}
-        </Link>
-        <div className="pointer-events-auto flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="ltr-nums rounded-full border border-paper/15 bg-basalt/85 px-4 py-1.5 text-sm font-medium text-paper shadow-lg"
-          >
-            {`${current + 1} / ${slides.length}`}
-          </span>
-          {currentSlide?.kind === "video" && (
-            <button
-              type="button"
-              onClick={() => setMuted((m) => !m)}
-              aria-pressed={!muted}
-              aria-label={muted ? t("unmute") : t("mute")}
-              className="press flex h-12 w-12 items-center justify-center rounded-full border border-paper/15 bg-basalt/85 text-paper shadow-lg"
-            >
-              {muted ? (
-                <VolumeX aria-hidden="true" className="h-5 w-5" />
-              ) : (
-                <Volume2 aria-hidden="true" className="h-5 w-5" />
-              )}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={toggleUi}
-            aria-pressed={uiHidden}
-            aria-label={uiHidden ? t("showUi") : t("hideUi")}
-            className="press flex h-12 w-12 items-center justify-center rounded-full border border-paper/15 bg-basalt/85 text-paper shadow-lg"
-          >
-            {uiHidden ? (
-              <Eye aria-hidden="true" className="h-5 w-5" />
-            ) : (
-              <EyeOff aria-hidden="true" className="h-5 w-5" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlaying((v) => !v)}
-            aria-label={playing ? t("pauseTour") : t("playTour")}
-            className="press flex h-12 w-12 items-center justify-center rounded-full border border-paper/15 bg-basalt/85 text-paper shadow-lg"
-          >
-            {playing ? (
-              <Pause aria-hidden="true" className="h-5 w-5" fill="currentColor" />
-            ) : (
-              <Play aria-hidden="true" className="h-5 w-5" fill="currentColor" />
-            )}
-          </button>
-        </div>
-      </div>
-
       {/* Always-available way back when everything is hidden (keyboard/SR). */}
       {uiHidden && (
         <button
           type="button"
+          autoFocus
           onClick={toggleUi}
           className="sr-only focus:not-sr-only focus:absolute focus:end-3 focus:top-3 focus:z-20 focus:rounded-full focus:bg-paper focus:px-4 focus:py-2 focus:text-basalt"
         >
@@ -441,7 +459,7 @@ export function TourViewer({
       )}
 
       <p aria-live="polite" className="sr-only">
-        {t("slideOf", { current: current + 1, total: slides.length })}
+        {currentSlide.placeName} — {t("slideOf", { current: current + 1, total: slides.length })}
       </p>
     </div>
   );

@@ -16,9 +16,11 @@ export function revalidateSite() {
   revalidatePath("/llms-full.txt");
 }
 
-/** One exact page and its English twin (/plan and /en/plan) — for pages without dynamic segments. */
+/** One exact page and its English and Urdu twins (/plan, /en/plan, /ur/plan) — for pages without dynamic segments. */
 export function revalidateBoth(path: string) {
   revalidatePath(path);
-  const en = localizeHref(path, "en");
-  if (en !== path) revalidatePath(en);
+  for (const lang of ["en", "ur"] as const) {
+    const twin = localizeHref(path, lang);
+    if (twin !== path) revalidatePath(twin);
+  }
 }

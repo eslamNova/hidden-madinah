@@ -179,3 +179,27 @@ test("prompt: Arabic is the default; English carries the English refusal and ref
   assert.match(en, /<<type:answer>>/);
   assert.ok(UNAVAILABLE.en && UNAVAILABLE.ar);
 });
+
+test("reply language: Urdu pages tell Urdu, Arabic and English apart", () => {
+  assert.equal(replyLanguage("اس جگہ کی کہانی کیا ہے؟", "ur"), "ur");
+  assert.equal(replyLanguage("مسجدِ قبا کتنی دور ہے؟", "ur"), "ur");
+  assert.equal(replyLanguage("ما قصة هذا المكان؟", "ur"), "ar");
+  assert.equal(replyLanguage("How far is Quba?", "ur"), "en");
+  // Arabic and English pages keep their rules.
+  assert.equal(replyLanguage("اس جگہ کی کہانی کیا ہے؟", "en"), "ar");
+});
+
+test("practical questions written in Urdu", () => {
+  assert.equal(isPracticalQuestion("مسجدِ قبا مسجدِ نبوی سے کتنی دور ہے؟"), true);
+  assert.equal(isPracticalQuestion("کیا میں پیدل جا سکتا ہوں؟"), true);
+  assert.equal(isPracticalQuestion("مسجدِ نبوی کے قریب سیرت کے کون سے مقامات ہیں؟"), true);
+  assert.equal(isPracticalQuestion("کیا یہ بزرگوں کے لیے مناسب ہے؟"), true);
+  assert.equal(isPracticalQuestion("یہ مسجد کس نے بنائی؟"), false);
+});
+
+test("Urdu refusal and prompt", () => {
+  const prompt = systemPrompt("[C1] …", "…", "ur");
+  assert.match(prompt, /Answer in Urdu/);
+  assert.ok(prompt.includes(REFUSAL.ur));
+  assert.ok(UNAVAILABLE.ur.length > 0);
+});

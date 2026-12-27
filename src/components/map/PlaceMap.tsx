@@ -8,7 +8,7 @@ import { MADINAH_BOUNDS } from "@/lib/geo";
 import { mapStyleUrl } from "@/lib/maps";
 import { useLang } from "@/lib/use-lang";
 import { useTheme } from "@/lib/use-theme";
-import { applyMapLabels, ensureRtlTextPlugin, mapControlCorner } from "./map-utils";
+import { applyMapLabels, ensureRtlTextPlugin, mapControlCorner, mapLocale } from "./map-utils";
 
 /** Small embedded map with a single pin, for the place detail page. */
 export function PlaceMap({
@@ -34,6 +34,7 @@ export function PlaceMap({
     ensureRtlTextPlugin();
 
     const map = new MaplibreMap({
+      locale: mapLocale(t),
       container,
       style: mapStyleUrl(theme),
       center: [lng, lat],
@@ -52,13 +53,13 @@ export function PlaceMap({
       marker.remove();
       map.remove();
     };
-  }, [lat, lng, color, theme, lang]);
+  }, [lat, lng, color, theme, lang, t]);
 
   return (
     <div
       ref={containerRef}
       className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-ink/10"
-      role="application"
+      role="region"
       aria-label={`${t("title")}: ${nameAr}`}
     />
   );

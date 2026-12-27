@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/i18n";
 export type LatLng = { lat: number; lng: number };
 
 /** المسجد النبوي الشريف — reference point for all distances. */
@@ -41,11 +42,17 @@ export function driveMinutes(km: number): number {
 }
 
 /** Human distance: "450 m" under a kilometre, "2.3 km" above. */
-export function formatDistance(km: number, lang: "ar" | "en" = "ar"): string {
+const UNITS: Record<Lang, { m: string; km: string }> = {
+  ar: { m: "م", km: "كم" },
+  en: { m: "m", km: "km" },
+  ur: { m: "میٹر", km: "کلومیٹر" },
+};
+
+export function formatDistance(km: number, lang: Lang = "ar"): string {
   if (km < 1) {
     const m = Math.round((km * 1000) / 10) * 10;
-    return lang === "ar" ? `${m} م` : `${m} m`;
+    return `${m} ${UNITS[lang].m}`;
   }
   const k = Math.round(km * 10) / 10;
-  return lang === "ar" ? `${k} كم` : `${k} km`;
+  return `${k} ${UNITS[lang].km}`;
 }

@@ -67,7 +67,7 @@ export function MapBottomSheet({
             {place.thumb ? (
               <PlaceImage
                 media={place.thumb}
-                alt={place.name_ar}
+                alt=""
                 sizes="96px"
                 className="h-20 w-20 rounded-xl object-cover"
               />
@@ -114,7 +114,6 @@ export function MapBottomSheet({
         >
           {t("openPlace")}
         </Link>
-        <span className="sr-only">{tPlace("visitInfo")}</span>
       </div>
     </div>
   );

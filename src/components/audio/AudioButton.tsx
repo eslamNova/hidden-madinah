@@ -3,16 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Pause, Volume2 } from "lucide-react";
-
-/** The one short recording playing right now: starting another pauses it. */
-let current: HTMLAudioElement | null = null;
+import { takeFloor, useAutoplay } from "@/lib/autoplay";
 
 /**
  * A round play/pause button for one short recording (a stop's human moment,
  * its reflection, a journey's introduction). Nothing downloads until the
- * visitor taps it. `label` names what it reads, for screen readers.
+ * visitor taps it, or it starts by itself with `auto`. `label` names what it
+ * reads, for screen readers.
  */
-export function AudioButton({ src, label, className = "" }: { src: string; label: string; className?: string }) {
+export function AudioButton({ src, label, auto = false, className = "" }: { src: string; label: string; auto?: boolean; className?: string }) {
   const t = useTranslations("journey");
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -20,7 +19,10 @@ export function AudioButton({ src, label, className = "" }: { src: string; label
   useEffect(() => {
     const a = ref.current;
     if (!a) return;
-    const on = () => setPlaying(true);
+    const on = () => {
+      takeFloor(a);
+      setPlaying(true);
+    };
     const off = () => setPlaying(false);
     a.addEventListener("playing", on);
     a.addEventListener("pause", off);
@@ -32,7 +34,6 @@ export function AudioButton({ src, label, className = "" }: { src: string; label
       a.removeEventListener("ended", off);
       a.removeEventListener("error", off);
       a.pause();
-      if (current === a) current = null;
     };
   }, [src]);
 
@@ -43,14 +44,23 @@ export function AudioButton({ src, label, className = "" }: { src: string; label
       a.pause();
       return;
     }
-    if (current && current !== a) current.pause();
-    current = a;
+    takeFloor(a);
     a.play().catch(() => setPlaying(false));
   };
+
+  useAutoplay(auto ? src : null, async () => {
+    try {
+      await ref.current?.play();
+      return true;
+    } catch {
+      return false;
+    }
+  });
 
   return (
     <button
       type="button"
+      data-audio-control
       onClick={toggle}
       aria-label={`${playing ? t("pause") : t("listen")}: ${label}`}
       aria-pressed={playing}

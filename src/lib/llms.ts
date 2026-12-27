@@ -4,7 +4,10 @@ import { getArticle, getPublishedArticles } from "@/lib/articles";
 import { parseSamarrai, storyAnchor } from "@/lib/citations";
 import { SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_NAME, SITE_NAME_EN, WAFA_BOOK } from "@/lib/constants";
 import { toPublicPlaceView } from "@/lib/content";
-import type { Lang } from "@/lib/i18n";
+import type { Lang as SiteLang } from "@/lib/i18n";
+
+/** llms.txt is written in Arabic and English (AI agents read both; Urdu pages are listed in the sitemap). */
+type Lang = Exclude<SiteLang, "ur">;
 import { localizeJourney } from "@/lib/i18n-content";
 import { hasEnglishVersion, journeyTexts, toPlayerJourney, type StopSource } from "@/lib/journey-view";
 import { googleMapsUrl } from "@/lib/maps";

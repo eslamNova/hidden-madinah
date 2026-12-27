@@ -29,6 +29,8 @@ export function VideoPlayer({
     <div className="relative overflow-hidden rounded-2xl bg-basalt">
       <video
         ref={videoRef}
+        tabIndex={-1}
+        aria-label={title}
         src={media.url}
         poster={media.thumb_url ?? undefined}
         preload="none"
@@ -44,6 +46,7 @@ export function VideoPlayer({
           onClick={() => {
             setStarted(true);
             void videoRef.current?.play();
+            videoRef.current?.focus();
           }}
           className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-basalt/30"
         >

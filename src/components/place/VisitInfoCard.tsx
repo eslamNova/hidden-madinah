@@ -31,7 +31,7 @@ function InfoRow({
 export function VisitInfoCard({ place }: { place: PublicPlaceView }) {
   const t = useTranslations("place");
   const tCommon = useTranslations("common");
-  const tQandil = useTranslations("qandil");
+  const tAnees = useTranslations("anees");
 
   // Every row guards itself; when all of them are empty, hide the whole card
   // instead of rendering a bordered box holding nothing but its heading.
@@ -48,9 +48,9 @@ export function VisitInfoCard({ place }: { place: PublicPlaceView }) {
   return (
     <section
       aria-label={t("visitInfo")}
-      data-qandil="section"
-      data-qandil-label={t("visitInfo")}
-      data-qandil-ask={tQandil("askVisit")}
+      data-anees="section"
+      data-anees-label={t("visitInfo")}
+      data-anees-ask={tAnees("askVisit")}
       className="card-elevated p-5 sm:p-6"
     >
       <h2 className="mb-2 text-2xl">{t("visitInfo")}</h2>

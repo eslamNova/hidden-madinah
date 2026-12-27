@@ -45,7 +45,7 @@ export async function placeTourMetadata(lang: Lang, params: Params): Promise<Met
     lang,
     path: `${placePath(place.slug)}/tour`,
     title,
-    description: await tourDescription(place, toTourSlides([place]).length),
+    description: await tourDescription(place, toTourSlides([place], lang).length),
     image: shareImageOf(coverImage(place.media), title),
   });
 }
@@ -54,12 +54,12 @@ export async function PlaceTourView({ lang, params }: { lang: Lang; params: Para
   const { slug } = await params;
   const place = await resolvePlace(slug, lang);
   if (!place) notFound();
-  const slides = toTourSlides([place]);
+  const slides = toTourSlides([place], lang);
   const fallback = stripVerify(place.summary_ar) ?? (await tourDescription(place, slides.length));
 
   return (
     <div className="-mb-28">
-      <TourViewer slides={slides} exitHref={placePath(place.slug)} />
+      <TourViewer slides={slides} exitHref={placePath(place.slug)} title={place.name_ar} />
       <JsonLd data={jsonLdGraph(...(await tourVideoNodes(slides, `${placePath(place.slug)}/tour`, lang, fallback)))} />
     </div>
   );

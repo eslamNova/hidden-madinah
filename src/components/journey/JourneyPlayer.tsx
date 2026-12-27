@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/i18n/Link";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Clock, PartyPopper, RotateCcw, Share2 } from "lucide-react";
-import { localizeHref } from "@/lib/i18n";
+import { isRtl, localizeHref } from "@/lib/i18n";
 import type { PlayerJourney } from "@/lib/journey-view";
 import { journeyIntroSrc } from "@/lib/narration-audio";
 import { AudioButton } from "@/components/audio/AudioButton";
@@ -22,9 +22,7 @@ import { JourneyQuiz, score } from "./JourneyQuiz";
 import { StopView } from "./StopView";
 import { TestimonialForm } from "./TestimonialForm";
 
-type Step = "intro" | "pre" | number | "post" | "done";
-
-const FAMILIARITY = ["new", "some", "good"] as const;
+type Step = "intro" | number | "post" | "done";
 
 /**
  * The saved answers to this page's quiz: the page language's set (visits.ts),
@@ -39,9 +37,9 @@ function savedAnswers(journey: PlayerJourney, progress: JourneyProgress | null):
 
 /**
  * A journey with a beginning, context and an end:
- * intro → pre-quiz → stops (narration, human moment, sources, guide) →
+ * intro → stops (narration, human moment, sources, guide) →
  * post-quiz → completion. Progress lives on the device (visits.ts); the only
- * thing ever sent is an anonymous before/after score, and only on request.
+ * thing ever sent is an anonymous score, and only on request.
  */
 export function JourneyPlayer({
   journey,
@@ -62,8 +60,8 @@ export function JourneyPlayer({
   const mounted = useRef(false);
   const hasQuiz = journey.quiz.length > 0;
   const lang = journey.lang;
-  const Next = lang === "ar" ? ArrowLeft : ArrowRight;
-  const Prev = lang === "ar" ? ArrowRight : ArrowLeft;
+  const Next = isRtl(lang) ? ArrowLeft : ArrowRight;
+  const Prev = isRtl(lang) ? ArrowRight : ArrowLeft;
   const saved = savedAnswers(journey, progress);
 
   // The reviewer's preview never reads or writes the device's real progress.
@@ -87,7 +85,7 @@ export function JourneyPlayer({
 
   const go = (s: Step) => {
     setStep(s);
-    if (typeof s === "number") update((prev) => ({ stop: Math.max(prev.stop, s + 1) }));
+    if (typeof s === "number") update((prev) => ({ stop: Math.max(prev.stop, s + 1), last: s + 1 }));
   };
 
   // After every step change: bring the player into view and move focus to the
@@ -97,7 +95,10 @@ export function JourneyPlayer({
       mounted.current = true;
       return;
     }
-    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    rootRef.current?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
     rootRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
   }, [step]);
 
@@ -119,12 +120,12 @@ export function JourneyPlayer({
           (introAudio ? (
             <div className="flex items-start gap-3">
               <p className="flex-1 text-lg leading-loose">{journey.intro}</p>
-              <AudioButton src={introAudio} label={t("introAudio")} className="mt-1" />
+              <AudioButton src={introAudio} label={t("introAudio")} auto className="mt-1" />
             </div>
           ) : (
             <p className="text-lg leading-loose">{journey.intro}</p>
           ))}
-        {lang === "en" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
+        {lang !== "ar" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
         <ul className="flex flex-wrap gap-2 text-sm">
           {journey.theme && <li className="rounded-full bg-primary/10 px-3 py-1 font-medium text-brand-dark">{journey.theme}</li>}
           {journey.durationMin && (
@@ -158,40 +159,20 @@ export function JourneyPlayer({
           ))}
         </ol>
 
-        <fieldset className="space-y-2">
-          <legend className="font-semibold">{t("familiarityQ")}</legend>
-          <p className="text-sm text-muted">{t("familiarityNote")}</p>
-          <div className="flex flex-wrap gap-2">
-            {FAMILIARITY.map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={progress?.familiarity === f}
-                onClick={() => update({ familiarity: f })}
-                className={`min-h-11 rounded-full border px-4 py-2 font-medium ${
-                  progress?.familiarity === f ? "border-primary bg-primary text-paper" : "border-ink/15 bg-surface"
-                }`}
-              >
-                {t(`familiarity.${f}`)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
         <div className="flex flex-wrap gap-3">
           {resumable && (
             <button
               type="button"
-              onClick={() => go(Math.min(resumable.stop, total) - 1)}
+              onClick={() => go(Math.min(resumable.last ?? resumable.stop, total) - 1)}
               className="flex min-h-14 items-center gap-2 rounded-2xl bg-primary px-6 text-lg font-semibold text-paper"
             >
-              {t("resume", { n: resumable.stop })}
+              {t("resume", { n: Math.min(resumable.last ?? resumable.stop, total) })}
               <Next aria-hidden="true" className="h-5 w-5" />
             </button>
           )}
           <button
             type="button"
-            onClick={() => go(hasQuiz ? "pre" : 0)}
+            onClick={() => go(0)}
             className={`flex min-h-14 items-center gap-2 rounded-2xl px-6 text-lg font-semibold ${
               resumable ? "border-[1.5px] border-primary text-brand" : "bg-primary text-paper"
             }`}
@@ -204,27 +185,11 @@ export function JourneyPlayer({
     );
   }
 
-  // ── Quizzes ───────────────────────────────────────────────────────────────
-  if (step === "pre") {
-    return (
-      <JourneyQuiz
-        quiz={journey.quiz}
-        phase="pre"
-        initial={saved.pre?.some((a) => a >= 0) ? saved.pre : undefined}
-        onDone={(answers) => {
-          // "Skip" must not wipe answers given earlier.
-          const skipped = answers.every((a) => a < 0);
-          if (!(skipped && saved.pre?.some((a) => a >= 0))) update((prev) => quizAnswersPatch(prev, lang, { pre: answers }));
-          go(0);
-        }}
-      />
-    );
-  }
+  // ── The quiz ───────────────────────────────────────────────────────────────
   if (step === "post") {
     return (
       <JourneyQuiz
         quiz={journey.quiz}
-        phase="post"
         initial={saved.post?.some((a) => a >= 0) ? saved.post : undefined}
         onBack={() => go(total - 1)}
         onDone={(answers) => {

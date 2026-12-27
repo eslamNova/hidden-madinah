@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { coverImage, stripVerify } from "@/lib/content";
 import type { Lang } from "@/lib/i18n";
+import { photoAlt } from "@/lib/media-alt";
 import { NABAWI_MEDIA } from "@/lib/nabawi-media";
 import type { PlaceWithMedia } from "@/lib/queries";
 import { pageUrl, videoNode, type JsonLdNode } from "@/lib/structured-data";
@@ -11,7 +12,7 @@ import type { TourSlide } from "@/components/tour/TourViewer";
  * media in curated sort order. Shared by the site-wide /tour and the
  * per-place /places/[slug]/tour.
  */
-export function toTourSlides(places: PlaceWithMedia[]): TourSlide[] {
+export function toTourSlides(places: PlaceWithMedia[], lang: Lang): TourSlide[] {
   return places.flatMap((p) => {
     const summary = stripVerify(p.summary_ar);
     return p.media.flatMap((m): TourSlide[] => {
@@ -26,6 +27,7 @@ export function toTourSlides(places: PlaceWithMedia[]): TourSlide[] {
           height: m.height ?? 1200,
           durationSeconds: m.duration_seconds ?? null,
           caption: stripVerify(m.caption_ar),
+          alt: photoAlt(m.id, lang),
           placeName: p.name_ar,
           placeSlug: p.slug,
           category: p.category,

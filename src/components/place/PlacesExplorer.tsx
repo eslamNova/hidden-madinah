@@ -19,7 +19,7 @@ type DistanceFilter = "all" | "under2" | "2to5" | "over5";
 type TimeFilter = "all" | "morning" | "asr" | "evening";
 
 // Keywords looked for in the place's best-time text, in the page's language
-// (English pages read the English best-time text).
+// (English and Urdu pages read their own best-time text).
 const TIME_KEYWORDS: Record<Lang, Record<Exclude<TimeFilter, "all">, string[]>> = {
   ar: {
     morning: ["صباح"],
@@ -30,6 +30,11 @@ const TIME_KEYWORDS: Record<Lang, Record<Exclude<TimeFilter, "all">, string[]>> 
     morning: ["morning", "sunrise", "dawn", "fajr", "duha", "forenoon"],
     asr: ["asr", "afternoon", "noon", "dhuhr", "zuhr", "midday"],
     evening: ["maghrib", "evening", "sunset", "dusk", "isha", "night"],
+  },
+  ur: {
+    morning: ["صبح", "فجر", "اشراق", "چاشت"],
+    asr: ["عصر", "ظہر", "دوپہر"],
+    evening: ["مغرب", "شام", "غروب", "عشاء", "رات"],
   },
 };
 
@@ -48,6 +53,7 @@ function matchesTime(bestTime: string | null, filter: TimeFilter, lang: Lang): b
     const normalized = normalizeLatin(bestTime);
     return TIME_KEYWORDS.en[filter].some((k) => normalized.includes(k));
   }
+  if (lang === "ur") return TIME_KEYWORDS.ur[filter].some((k) => bestTime.includes(k));
   const normalized = normalizeArabic(bestTime);
   return TIME_KEYWORDS.ar[filter].some((k) => normalized.includes(normalizeArabic(k)));
 }
@@ -212,11 +218,16 @@ export function PlacesExplorer({ places }: { places: ExplorerPlace[] }) {
           <p className="mt-1 text-muted">{t("emptyHint")}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-          {filtered.map((p) => (
-            <PlaceCard key={p.slug} place={p} />
-          ))}
-        </div>
+        <>
+          <h2 className="sr-only">{t("results")}</h2>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+            {filtered.map((p) => (
+              <li key={p.slug}>
+                <PlaceCard place={p} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

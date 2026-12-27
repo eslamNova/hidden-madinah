@@ -1,7 +1,8 @@
 import { coverImage, parseTransportOptions, stripVerify, type CoverImage, type TransportOption } from "@/lib/content";
 import { PROPHETS_MOSQUE, driveMinutes, haversineKm, walkMinutes, type LatLng } from "@/lib/geo";
 import type { Lang } from "@/lib/i18n";
-import { claimText } from "@/lib/i18n-content";
+import { kidsPagesFor, type KidsPage } from "@/lib/kids";
+import { claimText, hasUrduJourney } from "@/lib/i18n-content";
 import type { ClaimRow, JourneyFull, JourneyRow } from "@/lib/queries";
 
 /**
@@ -39,6 +40,8 @@ export type PlayerStop = {
   cover: CoverImage | null;
   script: string;
   scriptKids: string | null;
+  /** The stop as storybook pages (Arabic); empty until its book is reviewed. */
+  kidsPages: KidsPage[];
   humanMoment: string | null;
   reflection: string | null;
   sources: StopSource[];
@@ -75,6 +78,15 @@ export function hasEnglishVersion(j: { title_en: string | null; stops: { script_
   return !!j.title_en?.trim() && j.stops.length > 0 && j.stops.every((s) => !!s.script_en?.trim());
 }
 
+/** Whether a journey can be offered in a language (Arabic always; English and Urdu when complete). */
+export function hasVersion(
+  j: { slug: string; title_en: string | null; stops: { sort_order: number; script_en: string | null }[] },
+  lang: Lang
+): boolean {
+  if (lang === "ar") return true;
+  return lang === "en" ? hasEnglishVersion(j) : hasUrduJourney(j);
+}
+
 type JourneyTextCols = Pick<JourneyRow, "title_ar" | "subtitle_ar" | "intro_ar" | "theme_ar" | "subtitle_en" | "intro_en" | "theme_en">;
 
 /**
@@ -93,8 +105,9 @@ export function journeyTexts(j: JourneyTextCols, lang: Lang) {
 }
 
 export function toPlayerJourney(j: JourneyFull, lang: Lang = "ar"): PlayerJourney {
-  /** Language a claim's text_ar is in: unreviewed claims keep their Arabic on English pages. */
-  const claimLang = (c: ClaimRow): Lang => (lang === "en" && claimText(c, "en") === null ? "ar" : lang);
+  /** A claim in the page's language, or its Arabic where it has no translation (marked as Arabic). */
+  const claimLang = (c: ClaimRow): Lang => (lang !== "ar" && claimText(c, lang) === null ? "ar" : lang);
+  const claimShown = (c: ClaimRow): string => claimText(c, lang) ?? c.text_ar;
 
   const points: (LatLng | null)[] = j.stops.map((s) => {
     if (s.lat != null && s.lng != null) return { lat: Number(s.lat), lng: Number(s.lng) };
@@ -116,7 +129,7 @@ export function toPlayerJourney(j: JourneyFull, lang: Lang = "ar"): PlayerJourne
       .filter((c): c is NonNullable<typeof c> => !!c)
       .map((c) => ({
         id: c.id,
-        text: c.text_ar,
+        text: claimShown(c),
         textLang: claimLang(c),
         vol: c.vol,
         page: c.page,
@@ -133,6 +146,7 @@ export function toPlayerJourney(j: JourneyFull, lang: Lang = "ar"): PlayerJourne
       script: s.script_ar || "",
       // Null in English (no English children's version): the toggle hides.
       scriptKids: s.script_kids_ar || null,
+      kidsPages: lang === "ar" ? kidsPagesFor(j.slug, s.sort_order) : [],
       humanMoment: s.human_moment_ar || null,
       reflection: s.reflection_ar || null,
       sources,
@@ -148,7 +162,7 @@ export function toPlayerJourney(j: JourneyFull, lang: Lang = "ar"): PlayerJourne
   // A quiz explanation only helps in the reader's own language.
   const explanation = (id: number | null) => {
     const c = id != null ? j.claims.get(id) : undefined;
-    return c && claimLang(c) === lang ? c.text_ar : null;
+    return c && claimLang(c) === lang ? claimShown(c) : null;
   };
 
   return {

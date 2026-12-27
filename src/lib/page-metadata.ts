@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ogImageOf } from "@/lib/article-format";
 import type { CoverImage } from "@/lib/content";
 import { siteDescription, siteName } from "@/lib/constants";
-import { languageAlternates, localizeHref, type Lang } from "@/lib/i18n";
+import { LANGS, languageAlternates, localizeHref, type Lang } from "@/lib/i18n";
 
 /**
  * One builder for every public page's <head>: title, description, canonical
@@ -15,7 +15,7 @@ import { languageAlternates, localizeHref, type Lang } from "@/lib/i18n";
  * so each share card is page-specific and complete, with og:url.
  */
 
-export const OG_LOCALE: Record<Lang, string> = { ar: "ar_SA", en: "en_US" };
+export const OG_LOCALE: Record<Lang, string> = { ar: "ar_SA", en: "en_US", ur: "ur_PK" };
 
 /** The site-wide share image (public/og-image.jpg). */
 export const DEFAULT_SHARE_IMAGE = { url: "/og-image.jpg", width: 1200, height: 630 } as const;
@@ -42,10 +42,12 @@ export type PageMetadataInput = {
   description?: string | null;
   image?: ShareImage | null;
   /**
-   * false: the page has no English twin. Its canonical is the Arabic URL and
-   * no hreflang is emitted (journeys and articles without English).
+   * The languages the page exists in (default: all). Its hreflang lists only
+   * those; a page in Arabic alone has the Arabic URL as canonical and no
+   * hreflang. A language page outside the list canonicalises to the Arabic
+   * (journeys and articles not translated yet).
    */
-  bilingual?: boolean;
+  langs?: readonly Lang[];
   noindex?: boolean;
   /** Open Graph article fields; given, the page's og:type is "article". */
   article?: { publishedTime?: string; modifiedTime?: string; authors?: string[]; tags?: string[] };
@@ -57,13 +59,14 @@ export function pageMetadata({
   title,
   description,
   image,
-  bilingual = true,
+  langs = LANGS,
   noindex = false,
   article,
 }: PageMetadataInput): Metadata {
   const name = siteName(lang);
   const desc = description?.trim() || siteDescription(lang);
-  const url = bilingual ? localizeHref(path, lang) : path;
+  const own = langs.includes(lang);
+  const url = own ? localizeHref(path, lang) : path;
   const shareTitle = title ?? name;
   const img = image ?? DEFAULT_SHARE_IMAGE;
   const alt = image?.alt ?? shareTitle;
@@ -74,14 +77,14 @@ export function pageMetadata({
     url,
     siteName: name,
     locale: OG_LOCALE[lang],
-    ...(bilingual ? { alternateLocale: OG_LOCALE[lang === "ar" ? "en" : "ar"] } : {}),
+    ...(own && langs.length > 1 ? { alternateLocale: langs.filter((l) => l !== lang).map((l) => OG_LOCALE[l]) } : {}),
     images: [ogImage],
   };
 
   return {
     ...(title ? { title } : {}),
     description: desc,
-    alternates: bilingual ? languageAlternates(path, lang) : { canonical: path },
+    alternates: own && langs.length > 1 ? languageAlternates(path, lang, langs) : { canonical: path },
     openGraph: article ? { ...og, type: "article", ...article } : { ...og, type: "website" },
     twitter: { card: "summary_large_image", title: shareTitle, description: desc, images: [{ url: img.url, alt }] },
     ...(noindex ? { robots: { index: false, follow: true } } : {}),

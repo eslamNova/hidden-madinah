@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { getTranslations } from "next-intl/server";
 import { getPublishedArticles } from "@/lib/articles";
 import { SOURCES_UPDATED_ISO, siteUrl } from "@/lib/constants";
-import { localizeHref, type Lang } from "@/lib/i18n";
+import { LANGS, localizeHref, type Lang } from "@/lib/i18n";
+import { hasUrduJourney } from "@/lib/i18n-content";
 import { hasEnglishVersion } from "@/lib/journey-view";
 import {
   getPublishedJourneys,
@@ -19,11 +20,12 @@ type Freq = NonNullable<Entry["changeFrequency"]>;
 type Extras = Pick<Entry, "images" | "videos">;
 
 /**
- * Every public page in both languages: the Arabic URL and its /en twin, each
- * listing the other (and Arabic as x-default) as hreflang alternates. A journey
- * without a complete English version has no indexable /en twin (its English
- * page is noindex and canonicalises to the Arabic), so it is listed once; so
- * is an article without an English title and body.
+ * Every public page in each language: the Arabic URL and its /en and /ur
+ * twins, each listing the others (and Arabic as x-default) as hreflang
+ * alternates. A journey without a complete English (or Urdu) version has no
+ * indexable twin in that language (the page is noindex and canonicalises to
+ * the Arabic), so it is left out there; so is an article without an English
+ * title and body (articles have no Urdu yet, so the Urdu blog is left out).
  *
  * lastModified is the newest date the page's content carries: a place's
  * last_updated or the approval of one of its verified claims (they appear on
@@ -44,18 +46,23 @@ function latest(...dates: (string | null | undefined)[]): string | undefined {
   return times.length ? new Date(Math.max(...times)).toISOString() : undefined;
 }
 
+/** One value per language. */
+const everyLang = <T,>(make: (lang: Lang) => T) => Object.fromEntries(LANGS.map((l) => [l, make(l)])) as Record<Lang, T>;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const abs = (path: string) => (/^https?:\/\//.test(path) ? path : `${base}${path}`);
-  const [places, placesEn, routes, journeys, { articles }, claimDates, tourAr, tourEn] = await Promise.all([
+  const [places, placesEn, placesUr, routes, journeys, { articles }, claimDates, tourAr, tourEn, tourUr] = await Promise.all([
     getPublishedPlaces("ar"),
     getPublishedPlaces("en"),
+    getPublishedPlaces("ur"),
     getRoutesWithStops("ar"),
     getPublishedJourneys("ar"),
     getPublishedArticles("ar"),
     getVerifiedClaimDates(),
     getTranslations({ locale: "ar", namespace: "tour" }),
     getTranslations({ locale: "en", namespace: "tour" }),
+    getTranslations({ locale: "ur", namespace: "tour" }),
   ]);
 
   // ── Dates ────────────────────────────────────────────────────────────────
@@ -70,8 +77,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // ── Media ────────────────────────────────────────────────────────────────
   const placeImages = (p: PlaceWithMedia): string[] => placeImageUrls(p.media, 20).map(xml);
-  const enBySlug = new Map(placesEn.map((p) => [p.slug, p]));
-  const translators = { ar: tourAr, en: tourEn };
+  const placesIn: Record<Lang, PlaceWithMedia[]> = { ar: places, en: placesEn, ur: placesUr };
+  const bySlug = everyLang((l) => new Map(placesIn[l].map((p) => [p.slug, p])));
+  const translators: Record<Lang, typeof tourAr> = { ar: tourAr, en: tourEn, ur: tourUr };
   const videosOf = (lang: Lang, slides: ReturnType<typeof toTourSlides>, fallback: string): Extras =>
     ({
       videos: tourVideos(slides, (name, n) => translators[lang]("videoName", { name, n }), fallback).map((v) => ({
@@ -84,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   const siteTourSlides = (lang: Lang) => [
     ...nabawiSlides(translators[lang]("nabawiName"), translators[lang]("nabawiSummary")),
-    ...toTourSlides(lang === "ar" ? places : placesEn),
+    ...toTourSlides(placesIn[lang], lang),
   ];
 
   // ── Entries ──────────────────────────────────────────────────────────────
@@ -93,20 +101,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: Freq,
     priority: number,
     lastModified?: string,
-    extras?: Partial<Record<Lang, Extras>>
+    extras?: Partial<Record<Lang, Extras>>,
+    langs: readonly Lang[] = LANGS
   ): MetadataRoute.Sitemap => {
-    const ar = path === "/" ? base : `${base}${path}`;
-    const en = `${base}${localizeHref(path, "en")}`;
-    const alternates = { languages: { ar, en, "x-default": ar } };
+    const url = (l: Lang) => (l === "ar" ? (path === "/" ? base : `${base}${path}`) : `${base}${localizeHref(path, l)}`);
     const dated = lastModified ? { lastModified } : {};
-    return [
-      { url: ar, ...dated, changeFrequency, priority, alternates, ...extras?.ar },
-      { url: en, ...dated, changeFrequency, priority, alternates, ...extras?.en },
-    ];
+    // A page in Arabic only has no alternates to list.
+    const alternates =
+      langs.length > 1
+        ? { alternates: { languages: { ...Object.fromEntries(langs.map((l) => [l, url(l)])), "x-default": url("ar") } } }
+        : {};
+    return langs.map((l) => ({ url: url(l), ...dated, changeFrequency, priority, ...alternates, ...extras?.[l] }));
   };
-  const arabicOnly = (path: string, changeFrequency: Freq, priority: number, lastModified?: string): MetadataRoute.Sitemap => [
-    { url: `${base}${path}`, ...(lastModified ? { lastModified } : {}), changeFrequency, priority },
-  ];
   const placePath = (slug: string) => `/places/${encodeURIComponent(slug)}`;
 
   return [
@@ -114,38 +120,50 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...page("/places", "weekly", 0.9, placesDate),
     ...page("/journeys", "weekly", 0.8, latest(...journeys.map(journeyDate))),
     ...page("/stories", "weekly", 0.7, storiesDate),
-    ...page("/blog", "weekly", 0.7, latest(...articles.map((a) => a.updatedAt))),
+    ...page("/blog", "weekly", 0.7, latest(...articles.map((a) => a.updatedAt)), undefined, ["ar", "en"]),
     ...page("/plan", "monthly", 0.7),
     ...page("/map", "monthly", 0.6, placesDate),
     ...page("/routes", "monthly", 0.7),
-    ...page("/tour", "monthly", 0.6, latest(...places.map((p) => p.last_updated)), {
-      ar: videosOf("ar", siteTourSlides("ar"), tourAr("metaDescription")),
-      en: videosOf("en", siteTourSlides("en"), tourEn("metaDescription")),
-    }),
+    ...page(
+      "/tour",
+      "monthly",
+      0.6,
+      latest(...places.map((p) => p.last_updated)),
+      everyLang((l) => videosOf(l, siteTourSlides(l), translators[l]("metaDescription")))
+    ),
     ...page("/sources", "yearly", 0.4, SOURCES_UPDATED_ISO),
     ...page("/privacy", "yearly", 0.2),
     ...places.flatMap((p) => {
       const images = placeImages(p);
-      return page(placePath(p.slug), "weekly", 0.8, placeDate(p), images.length ? { ar: { images }, en: { images } } : undefined);
+      return page(placePath(p.slug), "weekly", 0.8, placeDate(p), images.length ? everyLang(() => ({ images })) : undefined);
     }),
     // A place's photo tour is a page only when the place has media.
     ...places
       .filter((p) => p.media.length > 0)
       .flatMap((p) => {
-        const en = enBySlug.get(p.slug) ?? p;
         const fallback = (lang: Lang, place: PlaceWithMedia) =>
-          translators[lang]("placeMetaDescription", { name: place.name_ar, count: toTourSlides([place]).length });
-        return page(`${placePath(p.slug)}/tour`, "monthly", 0.5, p.last_updated, {
-          ar: videosOf("ar", toTourSlides([p]), fallback("ar", p)),
-          en: videosOf("en", toTourSlides([en]), fallback("en", en)),
-        });
+          translators[lang]("placeMetaDescription", { name: place.name_ar, count: toTourSlides([place], "ar").length });
+        return page(
+          `${placePath(p.slug)}/tour`,
+          "monthly",
+          0.5,
+          p.last_updated,
+          everyLang((l) => {
+            const place = bySlug[l].get(p.slug) ?? p;
+            return videosOf(l, toTourSlides([place], l), fallback(l, place));
+          })
+        );
       }),
     ...journeys.flatMap((j) =>
-      (hasEnglishVersion(j) ? page : arabicOnly)(`/journeys/${encodeURIComponent(j.slug)}`, "monthly", 0.7, journeyDate(j))
+      page(`/journeys/${encodeURIComponent(j.slug)}`, "monthly", 0.7, journeyDate(j), undefined, [
+        "ar",
+        ...(hasEnglishVersion(j) ? (["en"] as const) : []),
+        ...(hasUrduJourney(j) ? (["ur"] as const) : []),
+      ])
     ),
     ...routes.flatMap((r) =>
       page(`/routes/${encodeURIComponent(r.slug)}`, "monthly", 0.6, latest(...r.stops.map((s) => s.last_updated)))
     ),
-    ...articles.flatMap((a) => (a.hasEnglish ? page : arabicOnly)(`/blog/${a.slug}`, "monthly", 0.6, a.updatedAt)),
+    ...articles.flatMap((a) => page(`/blog/${a.slug}`, "monthly", 0.6, a.updatedAt, undefined, a.hasEnglish ? ["ar", "en"] : ["ar"])),
   ];
 }

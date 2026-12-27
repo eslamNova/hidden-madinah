@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { chatModel, streamChat, type ChatTurn, type Usage } from "@/lib/ai/claude";
-import { buildGuideContext, type CitationInfo, type GuideRequestContext } from "@/lib/guide/context";
+import { buildGuideContext, nearbyPlaces, type CitationInfo, type GuideRequestContext } from "@/lib/guide/context";
 import { MOOD_ANY_RE, MOOD_LEAD_RE, UNAVAILABLE, isMood, systemBlocks } from "@/lib/guide/prompt";
 import { guardAnswer, parseAnswer, replyLanguage } from "@/lib/guide/answer";
 import type { Lang } from "@/lib/i18n";
@@ -11,23 +11,26 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * POST /api/guide — قنديل, the AI guide. Streams NDJSON:
+ * POST /api/guide — أنيس, the AI guide. Streams NDJSON:
  *   {"t":"p","s":"search"} / {"t":"p","s":"facts","n":12}  progress
- *   {"t":"mood","v":"explain"}                         قنديل's face for this reply
+ *   {"t":"mood","v":"explain"}                         أنيس's face for this reply
  *   {"t":"d","v":"<text delta>"}                       …repeated
  *   {"t":"m","type":"answer|practical|refuse|refer","citations":[…],"replace"?:"…"}
  * `replace` means the server guard rewrote the answer (e.g. a historical
  * answer that cited nothing): the client shows `replace` instead.
  *
+ * Body { nearby: true, location, place?, lang? } answers with JSON instead:
+ * the places nearest that location, computed in code.
+ *
  * Body: { question, history?, place?, journey?, stop?, location?, lang? }.
- * `lang` is the page's language ("ar" unless exactly "en"): it picks the
+ * `lang` is the page's language ("ar" unless exactly "en" or "ur"): it picks the
  * language of the context and the prompt. The reply — and the refusal and
  * referral wording — follows the question's script, so a question written in
  * Arabic on an English page is answered in Arabic.
  */
 
 type HistoryTurn = { role: "user" | "model"; text: string };
-type Body = Omit<GuideRequestContext, "lang"> & { question?: string; history?: HistoryTurn[]; lang?: unknown };
+type Body = Omit<GuideRequestContext, "lang"> & { question?: string; history?: HistoryTurn[]; lang?: unknown; nearby?: unknown };
 
 const db = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -60,9 +63,20 @@ export async function POST(request: Request) {
   } catch {
     return json(400, { error: "bad_json" });
   }
+  const place = typeof body.place === "string" ? body.place : undefined;
+  const at = body.location;
+  const inRange = !!at && Math.abs(Number(at.lat)) <= 90 && Math.abs(Number(at.lng)) <= 180;
+  // "Distances from my location": computed here, no model, nothing stored.
+  if (body.nearby === true) {
+    if (!inRange) return json(400, { error: "bad_location" });
+    const near = await nearbyPlaces({ lat: Number(at.lat), lng: Number(at.lng) }, body.lang === "en" || body.lang === "ur" ? body.lang : "ar");
+    // The page's own place comes first, then the nearest ones.
+    const own = near.filter((p) => p.slug === place);
+    return json(200, { places: [...own, ...near.filter((p) => p.slug !== place)].slice(0, own.length ? 4 : 5) });
+  }
   const question = (body.question ?? "").trim().slice(0, 600);
   if (!question) return json(400, { error: "empty" });
-  const pageLang: Lang = body.lang === "en" ? "en" : "ar";
+  const pageLang: Lang = body.lang === "en" || body.lang === "ur" ? body.lang : "ar";
   const lang = replyLanguage(question, pageLang);
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
@@ -104,6 +118,8 @@ export async function POST(request: Request) {
         stop: typeof body.stop === "number" ? body.stop : undefined,
         location,
         lang: pageLang,
+        question,
+        previous: [...history].reverse().find((h) => h.role === "user")?.text,
       });
       send({ t: "p", s: "facts", n: ctx.claims.size });
       const [rules, facts, practical] = systemBlocks(ctx.factsBlock, ctx.practicalBlock, pageLang);
@@ -188,7 +204,7 @@ export async function POST(request: Request) {
       }
 
       const citations: CitationInfo[] = valid.map((id) => ctx.claims.get(id)!);
-      send({ t: "m", type, citations, ...(replace ? { replace } : {}) });
+      send({ t: "m", type, citations, places: type === "refuse" ? [] : ctx.places, ...(replace ? { replace } : {}) });
 
       // Log before closing: the function stays alive until close, so the row
       // is written even when the visitor has already left.

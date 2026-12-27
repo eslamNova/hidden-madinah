@@ -1,0 +1,133 @@
+{
+ "slug": "hearts-together",
+ "intro_ar": "هذه رحلة عن القلوب حين تقترب. في أربع محطات: رجل يُجار في قباء بين قوم بينه وبينهم عداوة، وجيران يتناوبون حمل الطعام إلى النبي ﷺ عند بيت أبي أيوب، ورجل يقول عنه المهاجرون والأنصار: منّا، ثم صديقان جُمع بينهما عند أُحد. نرويها كما نقلها السمهودي في كتابه وفاء الوفاء، وننسب الأخبار إلى رواتها.",
+ "intro_en": "This is a journey about hearts drawing closer. It has four stops: a man given protection at Quba among people with whom he had a feud; neighbours who took turns carrying food to the Prophet ﷺ at the house of Abu Ayyub; a man of whom both the Muhajirun and the Ansar said, “He is one of us”; and two friends laid together at Uhud. We tell these stories as al-Samhudi relates them in his book Wafa al-Wafa, and we name those who reported them.",
+ "stops": [
+  {
+   "stop_id": "bbf220be-10a4-4bb2-a80a-2cde9f55d3a9",
+   "sort_order": 1,
+   "script_ar": "نبدأ من قباء. هنا نزل النبي ﷺ في بني عمرو بن عوف، على كلثوم بن الهِدْم، وقيل: عند سعد بن خيثمة. وفي خبر أخرجه أبو سعيد في كتابه شرف المصطفى أنهم أتوه بعِذق فيه رُطَب، من نخل يسمى أم جُرذان، فقال: «اللهم بارك في أم جرذان». وكانت بين الأوس والخزرج عداوة، ويروي يحيى أن أسعد بن زرارة كان قد قتل رجلًا اسمه نبتل بن الحارث يوم بُعاث، وأن النبي ﷺ سأل عن أسعد، فجاءه متقنّعًا بين المغرب والعشاء. فقال له ﷺ: «جئت من منزلك إلى هاهنا وبينك وبين القوم ما بينك؟» فقال: لا والذي بعثك بالحق، ما كنت لأسمع بك في مكان إلا جئت. وبات عنده حتى أصبح. ثم قال ﷺ لسعد بن خيثمة ورجلين معه: «أجيروه»، أي اجعلوه في حمايتكم. فقال سعد: هو في جواري، وجاء به من بيته يدًا بيد إلى بني عمرو بن عوف. فقالت الأوس: يا رسول الله، كلنا له جار. ومن قباء نمضي إلى المسجد النبوي.",
+   "script_en": "We begin at Quba. Here the Prophet ﷺ stayed among Banu Amr ibn Awf, as the guest of Kulthum ibn al-Hidm, or, some say, of Saad ibn Khaythamah. A report recorded by Abu Saad in his book Sharaf al-Mustafa says that he was brought a cluster of fresh dates from a palm called Umm Jurdhan, and he said: “O Allah, bless Umm Jurdhan.” There was enmity between the Aws and the Khazraj, and Yahya relates that As'ad ibn Zurarah had killed a man named Nabtal ibn al-Harith on the day of Bu'ath. He relates that the Prophet ﷺ asked about As'ad, and he came with his face covered, between the sunset and night prayers. The Prophet ﷺ said to him: “You came here from your home, with what there is between you and these people?” He answered: “By the One who sent you with the truth, I would never hear that you were in a place without coming to you.” He stayed the night with him until morning. Then the Prophet ﷺ said to Saad ibn Khaythamah and two men with him: “Give him protection.” Saad said, “He is under my protection,” and brought him from his house, hand in hand, to Banu Amr ibn Awf. The Aws then said: “O Messenger of Allah, all of us are his protectors.” From Quba we go on to the Prophet's Mosque.",
+   "script_kids_ar": "يروي يحيى أن رجلًا اسمه أسعد أراد أن يأتي إلى النبي ﷺ في قباء. لكن كانت بينه وبين الناس هناك عداوة قديمة. فغطى وجهه وجاء في المساء! وطلب النبي ﷺ من سعد بن خيثمة ومن معه أن يحموا أسعد. فأمسك سعد بيده، ومشى به إلى قومه. فقالوا: كلنا نحميه! ما أجمل أن تمد يدك لمن كنت غاضبًا منه.",
+   "human_moment_ar": "جاء أسعد بن زرارة متقنّعًا إلى قوم بينه وبينهم عداوة، لأنه لم يكن ليسمع بالنبي ﷺ في مكان إلا جاءه. ثم أخذه سعد بن خيثمة في جواره، وجاء به إليهم يدًا بيد.",
+   "human_moment_en": "As'ad ibn Zurarah came with his face covered to people with whom he had a feud, because he would never hear that the Prophet ﷺ was in a place without coming to him. Then Saad ibn Khaythamah took him under his protection and brought him to them hand in hand.",
+   "reflection_ar": "من الذي يحتاج اليوم أن تأخذ بيده أمام الناس؟",
+   "reflection_en": "Who needs you today to take them by the hand in front of others?",
+   "claim_ids": [
+    186,
+    188,
+    194,
+    195,
+    189
+   ]
+  },
+  {
+   "stop_id": "79960387-fb7a-4a31-94f4-95373124d8c4",
+   "sort_order": 2,
+   "script_ar": "نحن الآن عند المسجد النبوي. في صحيح البخاري أن النبي ﷺ أقبل حتى نزل جانب دار أبي أيوب، فسأل: «أي بيوت أهلنا أقرب؟» فقال أبو أيوب: أنا يا نبي الله، هذه داري وهذا بابي. ويقول زيد بن ثابت: ما من ليلة إلا وعلى باب رسول الله ﷺ ثلاثة أو أربعة من بني مالك بن النجار، يحملون إليه الطعام ويتناوبون بينهم، حتى تحول من بيت أبي أيوب. ويذكر السمهودي أن النبي ﷺ آخى بين المهاجرين والأنصار على الحق والمواساة. ويقول أنس بن مالك، كما روى أبو داود، إن النبي ﷺ حالف بينهم في دارهم. غير أن القلوب تحتاج إلى من يذكّرها. فقد ثارت بين الأوس والخزرج دعوى الجاهلية، فخرج إليهم النبي ﷺ، وذكّرهم بأن الله هداهم للإسلام وألّف بينهم. فعرفوا أنها نزغة من الشيطان، فبكوا وتعانقوا. ومن هنا نمضي إلى جبل سلع، حيث عملوا معًا.",
+   "script_en": "We are now at the Prophet's Mosque. Sahih al-Bukhari reports that the Prophet ﷺ came and halted beside the house of Abu Ayyub, and asked: “Which of our people's houses is nearest?” Abu Ayyub said: “Mine, O Prophet of Allah. This is my house and this is my door.” Zayd ibn Thabit says that not a night passed without three or four men of Banu Malik ibn al-Najjar at the door of the Messenger of Allah ﷺ, bringing him food and taking turns among themselves, until he moved from Abu Ayyub's house. Al-Samhudi writes that the Prophet ﷺ joined the Muhajirun and the Ansar as brothers, to stand by what is right and to support one another. Anas ibn Malik says, as Abu Dawud records, that the Prophet ﷺ made a pact between them in his family's home. Yet hearts need someone to remind them. The old tribal call of the days before Islam flared up between the Aws and the Khazraj, and the Prophet ﷺ went out to them and reminded them that Allah had guided them to Islam and joined their hearts. They understood that this was a provocation from Satan, and they wept and embraced. From here we go on to Mount Sal', where they worked together.",
+   "script_kids_ar": "حين نزل النبي ﷺ في بيت أبي أيوب، كان الجيران يحضرون له الطعام كل ليلة. ثلاثة أو أربعة منهم يقفون عند الباب، ويتناوبون: اليوم أنتم، وغدًا غيركم! هكذا حكى زيد بن ثابت. ومرة ثار خلاف بين الأوس والخزرج، فذهب إليهم النبي ﷺ وذكّرهم بأن الله ألّف بينهم، فبكوا وتعانقوا. فمن تحب أن تصالح أنت اليوم؟",
+   "human_moment_ar": "قال أبو أيوب للنبي ﷺ: هذه داري وهذا بابي. ثم صار الجيران من بني مالك بن النجار يتناوبون كل ليلة على حمل الطعام إليه، حتى تحول ﷺ من ذلك البيت.",
+   "human_moment_en": "Abu Ayyub said to the Prophet ﷺ: “This is my house and this is my door.” Then the men of Banu Malik ibn al-Najjar took turns every night bringing him food, until he ﷺ moved from that house.",
+   "reflection_ar": "لو تناوبتَ مع جيرانك على خدمة واحدة لأحد القادمين الجدد، فماذا تكون؟",
+   "reflection_en": "If you and your neighbours took turns doing one kindness for a newcomer, what would it be?",
+   "claim_ids": [
+    266,
+    273,
+    281,
+    282,
+    283
+   ]
+  },
+  {
+   "stop_id": "0dd8dd14-5a84-4880-8e08-1863428a1672",
+   "sort_order": 3,
+   "script_ar": "نقف عند جبل سلع، وعلى قطعة منه مسجد الفتح. هنا نذكر أيام الخندق، ونلتفت إلى الأيدي التي اجتمعت على العمل. يقول ابن سعد إن النبي ﷺ وكّل بكل جانب من الخندق قومًا: فالمهاجرون من ناحية راتج إلى ذباب، والأنصار من ذباب إلى جبل بني عبيد. ويروي الطبراني عن عمرو بن عوف المزني أن النبي ﷺ قسم لكل عشرة رجال أربعين ذراعًا. وكان سلمان الفارسي رجلًا قويًا، فتنازع فيه الفريقان. قال المهاجرون: سلمان منا، وقالت الأنصار: سلمان منا. فقال النبي ﷺ: «سلمان منا أهلَ البيت». وسلمان نفسه هو الذي أشار بحفر الخندق. وهكذا صار الخلاف هذه المرة على رجل يريده كل فريق أن يكون منه. ومن سلع نمضي شمالًا إلى أُحد، حيث نختم مع صديقين.",
+   "script_en": "We stop at Mount Sal', with Masjid al-Fath on one part of it. Here we remember the days of the Trench, and look at the hands that joined in the work. Ibn Saad says that the Prophet ﷺ put a group in charge of each side of the trench: the Muhajirun from Ratij to Dhubab, and the Ansar from Dhubab to the hill of Banu Ubayd. Al-Tabarani relates from Amr ibn Awf al-Muzani that the Prophet ﷺ gave every ten men forty cubits to dig. Salman al-Farisi was a strong man, and the two groups disputed over him. The Muhajirun said, “Salman is one of us,” and the Ansar said, “Salman is one of us.” The Prophet ﷺ said: “Salman is one of us, the People of the House.” It was Salman himself who had suggested digging the trench. So this time the dispute was over a man whom each side wanted as its own. From Sal' we go north to Uhud, where we end with two friends.",
+   "script_kids_ar": "كان سلمان الفارسي رجلًا قويًا. وحين حفر المسلمون الخندق أراده كل فريق معه! قال المهاجرون: سلمان منا. وقالت الأنصار: سلمان منا. فماذا قال النبي ﷺ؟ قال: «سلمان منا أهلَ البيت». تخيل فرحة أن يقول لك الجميع: أنت منا! فمن تستطيع أن تقول له اليوم: تعال، أنت من فريقنا؟",
+   "human_moment_ar": "قال المهاجرون: سلمان منا، وقالت الأنصار: سلمان منا، فقال النبي ﷺ: «سلمان منا أهلَ البيت».",
+   "human_moment_en": "The Muhajirun said, “Salman is one of us,” and the Ansar said, “Salman is one of us.” The Prophet ﷺ said: “Salman is one of us, the People of the House.”",
+   "reflection_ar": "متى قال لك أحد: أنت منا؟ وكيف كان أثرها فيك؟",
+   "reflection_en": "When did someone last say to you, “You are one of us”? What did it do for you?",
+   "claim_ids": [
+    229,
+    240,
+    257,
+    258,
+    259
+   ]
+  },
+  {
+   "stop_id": "b045e431-0a34-4339-b08c-725e87649def",
+   "sort_order": 4,
+   "script_ar": "وصلنا إلى أُحد، إلى محطتنا الأخيرة. هنا نذكر صديقين استُشهدا يوم أُحد: عمرو بن الجموح، وعبد الله بن عمرو. يروي ابن إسحاق عن رجال من بني سلمة أن النبي ﷺ قال حين استُشهدا: «اجمعوا بينهما؛ فإنهما كانا متصافيين في الدنيا». وكانت رِجل عمرو بن الجموح عرجاء. وفي خبر آخر أن النبي ﷺ مرّ به بعد أن قُتل هو وابن أخيه، فقال: «كأني أراك تمشي برجلك هذه صحيحة في الجنة»، وأمر بهما وبمولاهما فجُعلوا في قبر واحد. ويروي طلحة بن عبيد الله أنهم خرجوا مع النبي ﷺ يريدون قبور الشهداء، فلما بلغوها قال: «هذه قبور إخواننا». بدأنا في قباء برجل جاء متقنّعًا إلى قوم بينه وبينهم عداوة، ونختم هنا بصديقين جُمع بينهما. فسلّم على أهل هذا المكان، واذكر صديقًا تحبه.",
+   "script_en": "We have reached Uhud, our last stop. Here we remember two friends who were martyred on the day of Uhud: Amr ibn al-Jamuh and Abdullah ibn Amr. Ibn Ishaq relates from men of Banu Salimah that when they were martyred the Prophet ﷺ said: “Put the two of them together, for they were sincere friends in this world.” Amr ibn al-Jamuh had a lame leg. Another report says that the Prophet ﷺ passed by him after he and his nephew had been killed, and said: “It is as if I see you walking in Paradise with this leg of yours made sound.” He gave orders for them and their freedman, and they were placed in one grave. Talha ibn Ubaydullah relates that they went out with the Prophet ﷺ to visit the graves of the martyrs, and when they reached them he said: “These are the graves of our brothers.” We began at Quba with a man who came with his face covered to people with whom he had a feud, and we end here with two friends laid together. Greet the people of this place with peace, and remember a friend you love.",
+   "script_kids_ar": "كان عمرو بن الجموح وعبد الله بن عمرو صديقين متحابين. واستُشهدا يوم أُحد. ويُروى أن النبي ﷺ قال: «اجمعوا بينهما؛ فإنهما كانا متصافيين في الدنيا». وكانت رِجل عمرو عرجاء، وفي خبر آخر أن النبي ﷺ مرّ به بعد أن استُشهد فقال: «كأني أراك تمشي برجلك هذه صحيحة في الجنة». الصداقة الصافية شيء جميل. فمن صديقك الذي تحبه؟",
+   "human_moment_ar": "حين استُشهد عمرو بن الجموح وعبد الله بن عمرو، قال النبي ﷺ، كما يروي ابن إسحاق: «اجمعوا بينهما؛ فإنهما كانا متصافيين في الدنيا».",
+   "human_moment_en": "When Amr ibn al-Jamuh and Abdullah ibn Amr were martyred, the Prophet ﷺ said, as Ibn Ishaq relates: “Put the two of them together, for they were sincere friends in this world.”",
+   "reflection_ar": "من الصديق الذي تتمنى أن يُذكر اسمك مع اسمه؟",
+   "reflection_en": "Which friend would you wish your name to be remembered alongside?",
+   "claim_ids": [
+    168,
+    180,
+    181
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "question_ar": "حين قال سعد بن خيثمة عن أسعد بن زرارة: هو في جواري، وجاء به إلى بني عمرو بن عوف، ماذا قالت الأوس؟",
+   "question_en": "When Saad ibn Khaythamah said of As'ad ibn Zurarah, “He is under my protection,” and brought him to Banu Amr ibn Awf, what did the Aws say?",
+   "options_ar": [
+    "طلبوا منه أن يعود إلى بيته",
+    "كلنا له جار",
+    "طلبوا مهلة ليفكروا",
+    "لم يقولوا شيئًا"
+   ],
+   "options_en": [
+    "They asked him to go back home",
+    "All of us are his protectors",
+    "They asked for time to think",
+    "They said nothing"
+   ],
+   "answer_index": 1,
+   "explanation_claim_id": 195
+  },
+  {
+   "question_ar": "بحسب زيد بن ثابت، ماذا كان بنو مالك بن النجار يفعلون كل ليلة؟",
+   "question_en": "According to Zayd ibn Thabit, what did men of Banu Malik ibn al-Najjar do every night?",
+   "options_ar": [
+    "يحرسون الطريق إلى قباء",
+    "يسقون النخل",
+    "يجتمعون في بيوتهم",
+    "يحملون الطعام إلى النبي ﷺ ويتناوبون بينهم"
+   ],
+   "options_en": [
+    "Guarded the road to Quba",
+    "Watered the palm trees",
+    "Gathered in their own homes",
+    "Brought food to the Prophet ﷺ, taking turns"
+   ],
+   "answer_index": 3,
+   "explanation_claim_id": 273
+  },
+  {
+   "question_ar": "لماذا قال النبي ﷺ عن عمرو بن الجموح وعبد الله بن عمرو: «اجمعوا بينهما»، كما روى ابن إسحاق؟",
+   "question_en": "Why did the Prophet ﷺ say of Amr ibn al-Jamuh and Abdullah ibn Amr, “Put the two of them together,” as Ibn Ishaq relates?",
+   "options_ar": [
+    "لأنهما كانا متصافيين في الدنيا",
+    "لأنهما كانا أخوين من أم واحدة",
+    "لأنهما طلبا ذلك قبل المعركة",
+    "لأنهما كانا من الرماة"
+   ],
+   "options_en": [
+    "Because they were sincere friends in this world",
+    "Because they were brothers with one mother",
+    "Because they had asked for it before the battle",
+    "Because they were both archers"
+   ],
+   "answer_index": 0,
+   "explanation_claim_id": 180
+  }
+ ]
+}

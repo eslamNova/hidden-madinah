@@ -1,3 +1,5 @@
+import type { Lang } from "@/lib/i18n";
+
 export const SITE_NAME = "مزارات المدينة";
 export const SITE_DESCRIPTION =
   "دليل عملي لمزارات المدينة المنورة الأقل شهرة: مساجد أثرية وآبار وبساتين ومواقع تاريخية، مع المسافة من المسجد النبوي وكيفية الوصول وتكلفة المواصلات.";
@@ -5,11 +7,15 @@ export const SITE_DESCRIPTION =
 export const SITE_NAME_EN = "Mazarat Madinah";
 export const SITE_DESCRIPTION_EN =
   "A practical guide to the lesser-known Seerah sites of Madinah: historic mosques, wells, gardens and battlefields, with sources, distances from the Prophet's Mosque, how to get there and what it costs.";
-export const siteName = (lang: "ar" | "en") => (lang === "en" ? SITE_NAME_EN : SITE_NAME);
-export const siteDescription = (lang: "ar" | "en") => (lang === "en" ? SITE_DESCRIPTION_EN : SITE_DESCRIPTION);
+export const SITE_DESCRIPTION_UR =
+  "مدینہ منورہ کے کم معروف مقاماتِ سیرت کے لیے ایک عملی رہنما: تاریخی مساجد، کنویں، باغات اور معرکوں کے مقامات، مستند حوالوں، مسجدِ نبوی سے فاصلے، وہاں پہنچنے کے طریقے اور خرچ کے ساتھ۔";
+/** Urdu keeps the Arabic name: it is the site's name (and logo), not a phrase. */
+export const siteName = (lang: Lang) => (lang === "en" ? SITE_NAME_EN : SITE_NAME);
+export const siteDescription = (lang: Lang) =>
+  lang === "en" ? SITE_DESCRIPTION_EN : lang === "ur" ? SITE_DESCRIPTION_UR : SITE_DESCRIPTION;
 
 /** Font size steps (px) applied on <html> via data-font-step. */
-export const FONT_STEPS = [18, 20, 23] as const;
+export const FONT_STEPS = [16, 18, 21] as const;
 export const FONT_STEP_STORAGE_KEY = "hm-font-step";
 
 /** Theme applied on <html> via data-theme ("light" | "dark"), persisted. */
@@ -41,15 +47,19 @@ export const REVALIDATE_SECONDS = 86400;
 export const CONTACT_EMAIL = "islam.a.i@outlook.com";
 
 /** Shown on /privacy so visitors can see when the notice last changed — update both together. */
-export const PRIVACY_UPDATED = "24 ديسمبر 2026";
-export const PRIVACY_UPDATED_EN = "24 December 2026";
-export const privacyUpdated = (lang: "ar" | "en") => (lang === "en" ? PRIVACY_UPDATED_EN : PRIVACY_UPDATED);
+export const PRIVACY_UPDATED = "27 ديسمبر 2026";
+export const PRIVACY_UPDATED_EN = "27 December 2026";
+export const PRIVACY_UPDATED_UR = "27 دسمبر 2026";
+export const privacyUpdated = (lang: Lang) =>
+  lang === "en" ? PRIVACY_UPDATED_EN : lang === "ur" ? PRIVACY_UPDATED_UR : PRIVACY_UPDATED;
 
 /** Shown on /sources; update with the page's wording (messages: sources.*). */
-export const SOURCES_UPDATED = "15 أكتوبر 2026";
-export const SOURCES_UPDATED_EN = "15 October 2026";
-export const SOURCES_UPDATED_ISO = "2026-10-15";
-export const sourcesUpdated = (lang: "ar" | "en") => (lang === "en" ? SOURCES_UPDATED_EN : SOURCES_UPDATED);
+export const SOURCES_UPDATED = "27 ديسمبر 2026";
+export const SOURCES_UPDATED_EN = "27 December 2026";
+export const SOURCES_UPDATED_ISO = "2026-12-27";
+export const SOURCES_UPDATED_UR = "27 دسمبر 2026";
+export const sourcesUpdated = (lang: Lang) =>
+  lang === "en" ? SOURCES_UPDATED_EN : lang === "ur" ? SOURCES_UPDATED_UR : SOURCES_UPDATED;
 
 /**
  * The primary source, as recorded in the `sources` table (row `wafa-dki`,
@@ -71,7 +81,7 @@ export const WAFA_BOOK = {
  * Claims quoted from «وفاء الوفاء». The place page («من وفاء الوفاء»), the
  * stories page, the planner, journey stops and llms.txt label every reference
  * as Wafa al-Wafa, so they show only these claims. Claims from other books
- * (sources table, e.g. `khatir-fadail`) reach visitors through قنديل, whose
+ * (sources table, e.g. `khatir-fadail`) reach visitors through أنيس, whose
  * citations name each book.
  */
 export const WAFA_SOURCE_IDS = ["wafa-dki", "wafa-samarrai"];

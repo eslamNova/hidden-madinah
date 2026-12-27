@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { Noto_Nastaliq_Urdu } from "next/font/google";
 
 // Thmanyah typeface, self-hosted with written permission from thmanyah
 // Publishing & Distribution (Khalid, 2026-09-08): self-hosting on our own
@@ -32,5 +33,16 @@ export const thmanyahSerif = localFont({
   display: "swap",
   // Wordmark + featured quotes only — 80kB that should not race the hero
   // image on 4G, exactly as Amiri was treated before it.
+  preload: false,
+});
+
+// Urdu pages: Nastaliq, the script style Urdu readers expect (Naskh reads as
+// Arabic to them). Open Font License. Only Urdu pages put it on <html>, and it
+// is not preloaded, so Arabic and English pages never download it.
+export const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
+  subsets: ["arabic"],
+  weight: "variable",
+  variable: "--font-urdu",
+  display: "swap",
   preload: false,
 });

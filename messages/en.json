@@ -19,7 +19,8 @@
     "skipToContent": "Skip to content",
     "switchLanguage": "العربية",
     "switchLanguageLabel": "اقرأ هذه الصفحة بالعربية",
-    "translationNote": "Translated from the reviewed Arabic text. The English translation has not yet had a scholar's review."
+    "translationNote": "Translated from the reviewed Arabic text. The English translation has not yet had a scholar's review.",
+    "newTab": "opens a new window"
   },
   "nav": {
     "home": "Home",
@@ -68,7 +69,8 @@
       "readAll": "Read it all",
       "showLess": "Show less",
       "anonymous": "A visitor"
-    }
+    },
+    "nearestReady": "Nearest to you: {names}"
   },
   "places": {
     "title": "Places",
@@ -103,7 +105,8 @@
       "historical_site": "Historical sites",
       "other": "Other places"
     },
-    "metaDescription": "Every site in the guide to Madinah: historic mosques, wells, gardens and Seerah sites, with the distance from the Prophet's Mosque and the best time to visit. Search and filter by type and distance."
+    "metaDescription": "Every site in the guide to Madinah: historic mosques, wells, gardens and Seerah sites, with the distance from the Prophet's Mosque and the best time to visit. Search and filter by type and distance.",
+    "results": "Results"
   },
   "place": {
     "visitInfo": "Visit information",
@@ -169,7 +172,11 @@
     "loading": "Loading map…",
     "legend": "Map key",
     "closePreview": "Close preview",
-    "metaDescription": "An interactive map of the sites in Madinah: every historic mosque, well, garden and historical site in the guide, each linked to its page and to directions."
+    "metaDescription": "An interactive map of the sites in Madinah: every historic mosque, well, garden and historical site in the guide, each linked to its page and to directions.",
+    "asList": "All places as a list",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "findMe": "Find my location"
   },
   "routes": {
     "title": "Tours",
@@ -256,7 +263,7 @@
       "Device and browser type",
       "The link that brought you to us",
       "Questions sent to the “AI Guide” and its answers — their text is stored without a name, IP address or location, to improve the quality of the answers and measure their accuracy",
-      "Your quiz results from before and after a journey, and your rating of the journey — only if you tap “Send result”, and without any personal data",
+      "Your quiz results from a journey, and your rating of the journey — only if you tap “Send result”, and without any personal data",
       "Your opinion of a journey and your name if you type it (optional) — sent only if you agree to its publication, published only after review, and shown with your name as typed or as “Visitor”. To have it removed, email us at the address below."
     ],
     "neverTitle": "What we do not collect",
@@ -270,10 +277,10 @@
     "toolsItems": [
       "Google Analytics — to measure the number of visitors and the most visited pages. It places a cookie in your browser, so we ask you first: it runs only after you agree, and it does not store the full IP address.",
       "Vercel Analytics — a visit counter that uses no cookies and does not identify anyone, so it always runs and does not need your consent.",
-      "Anthropic Claude — writes the answers of Qandil, the AI guide, from the approved sources, and reads your request in the trip planner. Only the text of your question or request is sent to it (with an approximate location if you choose to share it), so do not write any personal information in it."
+      "Anthropic Claude — writes the answers of Anees, the AI guide, from the approved sources, and reads your request in the trip planner. Only the text of your question or request is sent to it (with an approximate location if you choose to share it), so do not write any personal information in it."
     ],
     "locationTitle": "Location",
-    "locationBody": "The “Nearest places to you” feature asks for location permission only when you tap the button, and distances are calculated on your device. If you tap “Share my location” in the AI Guide, an approximate location (accurate to about 100 meters) is sent with your question to calculate distances, and it is not stored. “My Journey” and your progress in journeys stay only on your device.",
+    "locationBody": "The “Nearest places to you” feature asks for location permission only when you tap the button, and distances are calculated on your device. If you tap “Distances from my location” in the AI Guide, an approximate location (accurate to about 100 meters) is sent to our server to calculate distances, and it is not stored. “My Journey” and your progress in journeys stay only on your device.",
     "hostingTitle": "Hosting",
     "hostingBody": "The site is hosted on Vercel, and images and video are served through Cloudflare. Like any web server, these two services log IP addresses temporarily, for operation and security only, and we do not link these logs to any person.",
     "controlTitle": "Managing your consent",
@@ -296,6 +303,9 @@
     "suggestStory": "What is the story of this place?",
     "suggestNext": "How far is the next site? Should I walk?",
     "suggestElderly": "Is it suitable for older people?",
+    "suggestNearMosque": "Which Seerah places are near the Prophet's Mosque?",
+    "suggestMosqueHistory": "Tell me about the Prophet's Mosque in the time of the Prophet ﷺ",
+    "suggestQubaDistance": "How far is Masjid Quba from the Prophet's Mosque?",
     "inputLabel": "Your question for the guide",
     "placeholder": "Type your question…",
     "send": "Send",
@@ -305,7 +315,7 @@
     "samarrai": "al-Samarra'i ed. {ref}",
     "busy": "The guide is busy right now. Please wait a minute, then ask again.",
     "error": "Could not reach the guide. Check your connection and try again.",
-    "shareLocation": "Share my location to calculate distances from it",
+    "shareLocation": "Distances from my location",
     "locating": "Finding your location…",
     "locationOn": "Distances will be calculated from your current location",
     "stepSearch": "Searching the approved sources…",
@@ -318,19 +328,36 @@
     "citationPage": "{title}, p. {page}",
     "citationPageBy": "{title} by {author}, p. {page}",
     "samarraiVolPage": "al-Samarra'i ed., vol. {vol}, p. {page}",
-    "translationDisclosure": "In English, the guide translates the reviewed Arabic facts itself; only some of them have a reviewed translation."
+    "translationDisclosure": "In English, the guide translates the reviewed Arabic facts itself; only some of them have a reviewed translation.",
+    "updateLocation": "Update my location",
+    "nearbyQuestion": "Which places are nearest to me?",
+    "nearbyAnswer": "The nearest place to you now is {name}, {distance} away. Distances and times are approximate.",
+    "nearbyFar": "You seem to be outside Madinah now (the nearest place is about {distance} away). When you arrive, tap \"Update my location\" and I will work out the distances.",
+    "directions": "Directions",
+    "directionsTo": "Directions to {name} (opens Google Maps)",
+    "walkMin": "{min} min on foot",
+    "driveMin": "{min} min by car",
+    "locationProblem": {
+      "denied": "Location is blocked for this site. Open your browser or phone settings, allow location, then tap the button again.",
+      "unavailable": "Your device couldn't find your location. Check that location services (GPS) are on, move to an open spot, and try again.",
+      "unsupported": "Your browser can't share a location. Open the site in Safari or Chrome."
+    },
+    "you": "You",
+    "anees": "Anees"
   },
-  "qandil": {
-    "name": "Qandil",
-    "title": "Ask Qandil",
-    "intro": "I'm Qandil, the lantern that lights up this place for you. Drag me from the corner onto any part of the page and I'll tell you about it, or ask me anything.",
-    "ask": "Ask Qandil",
-    "floatingLabel": "Qandil: tap to chat, or drag him onto a part of the page to hear about it",
+  "anees": {
+    "name": "Anees",
+    "title": "Ask Anees",
+    "intro": "I'm Anees, your companion on this visit. Drag me from the corner onto any part of the page and I'll tell you about it, or ask me anything.",
+    "ask": "Ask Anees",
+    "floatingLabel": "Anees: tap to chat, or drag him onto a part of the page to hear about it",
     "close": "Close",
-    "continue": "Keep talking with Qandil",
+    "continue": "Keep talking with Anees",
     "askSection": "Tell me briefly about \"{label}\" here.",
     "askPlace": "Briefly introduce {name} to me.",
-    "askVisit": "How far is this place, how do I get there, and when should I visit?"
+    "askVisit": "How far is this place, how do I get there, and when should I visit?",
+    "role": "Your companion in Mazarat Madinah",
+    "greeting": "Assalamu alaykum, I'm Anees. Ask me about any place in Mazarat Madinah, or how to get there."
   },
   "journey": {
     "listTitle": "Learning Journeys",
@@ -355,8 +382,8 @@
     "resume": "Continue from stop {n}",
     "preTitle": "Before we start: three questions",
     "preIntro": "Answer with what you know now. It's fine if you don't know. You will find the answers during the journey.",
-    "postTitle": "After the journey: the same questions",
-    "postIntro": "Answer again to see what you have learned.",
+    "postTitle": "What stayed with you?",
+    "postIntro": "A few short questions about what you heard. You can skip them.",
     "startJourney": "Go to the first stop",
     "skipQuiz": "Skip the questions",
     "showAnswers": "Show the answers",
@@ -399,7 +426,7 @@
     "helpUs": "Help us improve the journeys",
     "rateClarity": "Was the story clear? (1 to 5)",
     "rateFlow": "Did moving between the stops go smoothly? (1 to 5)",
-    "anonNote": "Only your before-and-after results and your rating are sent. No name, no location and no personal data of any kind.",
+    "anonNote": "Only your score and rating are sent: no name, location or any personal data.",
     "sendAnon": "Send the result without personal data",
     "sendError": "Could not send. Please try again.",
     "thanks": "Thank you! Your result was received without any personal data.",
@@ -470,7 +497,18 @@
     "fullText": "Full journey text",
     "fullTextIntro": "The narration of every stop as the journey tells it, with its human moment and its sources in Wafa al-Wafa.",
     "fullTextMethod": "How we check our sources",
-    "introAudio": "Journey introduction"
+    "introAudio": "Journey introduction",
+    "autoplay": "Play voices automatically",
+    "lastVisited": "Last place you visited",
+    "lastVisitedAt": "Visited {when}",
+    "trail": "Your trail",
+    "updatePlace": "I'm somewhere new: update my place",
+    "updatePlaceNote": "Worked out on your device only; nothing is sent.",
+    "updateFound": "We marked your arrival at {name}.",
+    "updateNear": "You aren't at one of our places right now. The nearest is {name}, {distance} away.",
+    "lastStop": "You stopped at: {title}",
+    "continueJourney": "Continue the journey",
+    "quizResult": "{n} of {total} correct. The answers now show under each question."
   },
   "plan": {
     "title": "Plan your visit",
@@ -590,7 +628,10 @@
       "worship": "Worship",
       "forgiveness": "Forgiveness",
       "neighbourliness": "Neighbourliness"
-    }
+    },
+    "storyN": "Story {n}: {place}",
+    "sourceBook": "{title}, vol. {vol}, p. {page}",
+    "introBooks": "These stories come from al-Samhudi's Wafa al-Wafa and the hadith collections; each names its source. A story appears here only once the project owner has approved it. Choose a theme to read its stories, or open the place a story belongs to."
   },
   "blog": {
     "title": "Articles",
@@ -644,10 +685,10 @@
   "sources": {
     "title": "Sources and method",
     "intro": "Where the historical information on this site comes from, and how it is checked before it reaches you.",
-    "metaDescription": "Where Mazarat Madinah's information comes from: al-Samhudi's Wafa al-Wafa in the Dar al-Kutub al-'Ilmiyya edition, cross-checked against al-Samarrai's critical edition; human review before publication; how the AI guide answers; and how to report an error.",
+    "metaDescription": "Where Mazarat Madinah's information comes from: al-Samhudi's Wafa al-Wafa in the Dar al-Kutub al-'Ilmiyya edition, cross-checked against al-Samarrai's critical edition; approval before publication; how the AI guide answers; and how to report an error.",
     "updated": "Last updated: {date}",
     "bookTitle": "The book we rely on",
-    "bookBody": "Our primary source is Wafa al-Wafa bi-Akhbar Dar al-Mustafa by Nur al-Din 'Ali ibn 'Abd Allah al-Samhudi (d. 911 AH), in the Dar al-Kutub al-'Ilmiyya edition (Beirut, 1st ed., 1419 AH, 4 vols), whose text we take from the Turath platform (book 23695). Every reference on the site in the form “Wafa al-Wafa, vol. X, p. Y” means the volume and page of this edition.",
+    "bookBody": "Our primary source is Wafa al-Wafa bi-Akhbar Dar al-Mustafa by Nur al-Din 'Ali ibn 'Abd Allah al-Samhudi (d. 911 AH), in the Dar al-Kutub al-'Ilmiyya edition (Beirut, 1st ed., 1419 AH, 4 vols), whose text we take from the Turath platform (book 23695). Every reference on the site in the form “Wafa al-Wafa, vol. X, p. Y” means the volume and page of this edition. Alongside it are stories of human relations from Sahih al-Bukhari, Sahih Muslim and Musnad Ahmad, taken from their texts on the Turath platform; each names its book, hadith number, volume and page.",
     "bookLink": "Open the book on Turath",
     "whyTitle": "Why this book and this edition",
     "whyBody": "Wafa al-Wafa is the most comprehensive classical reference on the history and sites of Madinah: its mosques, wells, gardens and battlefields. It gathers earlier reports and names who reported them, such as Ibn Zabala and Ibn Shabba, so we can say who reported each account. We quote the Dar al-Kutub al-'Ilmiyya text because it is clean digital text that gives the printed volume and page of every passage, so a reader can open the same page and check it.",
@@ -655,8 +696,8 @@
     "samarraiBody": "Every passage is matched automatically against the critical edition by Qasim al-Samarrai (Al-Furqan Islamic Heritage Foundation, 5 vols). When a match is found, its location is given next to the reference, for example “al-Samarrai ed., vol. 3, p. 139”. When none is found, the reviewer sees the flag “not matched — must be verified before publication”. An automatic match is a lead to check, never a confirmation.",
     "draftingTitle": "How each fact is written",
     "draftingBody": "We gather the book's passages about each place. Short statements are then drafted from them with the help of an AI tool, during preparation only, and from the passage alone, never from memory. Each statement carries an excerpt copied word for word from the page it cites, and a program checks that the excerpt appears in that very passage before the statement can be imported; anything that fails is set aside, never “fixed” automatically. Disputed matters are attributed to those who held them and are not settled.",
-    "reviewTitle": "Human review before publication",
-    "reviewBody": "No statement is shown to visitors or used by the AI guide until a person has approved it by hand, after comparing it with its excerpt and page. The database enforces this: an unapproved statement cannot be read from the site at all. Today the reviewer is the project owner; a review by a qualified scholar of everything approved is planned.",
+    "reviewTitle": "Approval before publication",
+    "reviewBody": "No information reaches visitors, or is used by the AI guide, until the project owner has approved it, together with its quoted wording and page. The database enforces this: unapproved information cannot be read from the site at all. The stories from the hadith collections were each matched by an automated check to their page on the Turath platform, and the owner then approved publishing them as a group. A review of everything approved by a specialist scholar is planned.",
     "guideTitle": "The AI guide",
     "guideBody": "The AI guide answers only from approved statements and cites the source of every historical or religious sentence; the server removes any citation that was not among the statements it was given. When it has no approved statement, it says it has no verified source and does not guess. It gives no personal religious rulings and refers such questions to the official guidance of the Prophet's Mosque (risala.prh.gov.sa). It can make mistakes, and says so above the chat.",
     "placeTextsTitle": "Place page texts",
@@ -674,7 +715,7 @@
     "policyTitle": "Sources policy",
     "policyPrimary": "Primary source: Wafa al-Wafa bi-Akhbar Dar al-Mustafa by al-Samhudi (d. 911 AH), Dar al-Kutub al-'Ilmiyya edition, Beirut, 1419 AH, text from Turath ({book}). References read “Wafa al-Wafa, vol. X, p. Y”: the volume and page of this edition.",
     "policySamarrai": "Every passage is cross-checked against Qasim al-Samarrai's critical edition, whose location is given when it matches; unmatched passages are flagged to the reviewer before publication.",
-    "policyReview": "Nothing is published before a person reviews and approves it by hand, and every statement carries a word-for-word excerpt from its page. Today the reviewer is the project owner; a review by a qualified scholar is planned.",
+    "policyReview": "Nothing is published before the project owner approves it, and every statement carries a word-for-word excerpt from its page. A review by a qualified scholar is planned.",
     "policyGuide": "The AI guide answers only from approved statements and cites them, says so when it has no verified source, and gives no religious rulings.",
     "policyPlaceTexts": "The place stories and virtues were written before the knowledge base, under the owner's review, and name their sources in the text; the “From Wafa al-Wafa” section of each place page comes from the reviewed statements.",
     "policyEnglish": "The English is translated from the reviewed Arabic and is still awaiting a scholar's review.",

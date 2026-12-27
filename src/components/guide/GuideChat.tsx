@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpen, Check, Loader2, LocateFixed, Send, Sparkles } from "lucide-react";
+import { BookOpen, Car, Check, ChevronLeft, Footprints, Loader2, LocateFixed, Navigation, Send, Sparkles } from "lucide-react";
+import Link from "@/components/i18n/Link";
+import { formatDistance } from "@/lib/geo";
 import type { CitationInfo } from "@/lib/guide/context";
-import type { Lang } from "@/lib/i18n";
+import { dirOf, type Lang } from "@/lib/i18n";
 import { useLang } from "@/lib/use-lang";
 import { useGuideChat, type GuideChat as Chat, type Turn } from "./useGuideChat";
 
@@ -32,7 +34,7 @@ export function withRefs(text: string, citations: CitationInfo[] | undefined) {
   });
 }
 
-/** The inline guide box (kept for pages without قنديل). */
+/** The inline guide box (kept for pages without أنيس). */
 export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
   const t = useTranslations("guide");
   const pageLang = useLang();
@@ -42,7 +44,7 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
     <section
       aria-labelledby="guide-title"
       lang={lang}
-      dir={lang === "ar" ? "rtl" : "ltr"}
+      dir={dirOf(lang)}
       className="space-y-4 rounded-3xl border border-ink/10 bg-surface p-5 shadow-sm"
     >
       <div className="space-y-1">
@@ -51,7 +53,7 @@ export function GuideChat({ place, journey, stop, lang: langProp }: Props) {
           {t("title")}
         </h2>
         <p className="text-sm text-muted">{t("disclosure")}</p>
-        {lang === "en" && <p className="text-sm text-muted">{t("translationDisclosure")}</p>}
+        {lang !== "ar" && <p className="text-sm text-muted">{t("translationDisclosure")}</p>}
       </div>
       <GuideConversation chat={chat} lang={lang} />
     </section>
@@ -63,7 +65,7 @@ export function ModelReply({ turn, lang, elapsed }: { turn: Turn; lang: Lang; el
   const t = useTranslations("guide");
   // English pages accept questions (and get answers) in Arabic too: each
   // message takes its direction from its own text there.
-  const bubbleDir = lang === "en" ? "auto" : undefined;
+  const bubbleDir = lang === "ar" ? undefined : "auto";
   return (
     <>
       {turn.pending && !turn.text ? (
@@ -72,6 +74,20 @@ export function ModelReply({ turn, lang, elapsed }: { turn: Turn; lang: Lang; el
         <p dir={bubbleDir} className="whitespace-pre-line text-lg leading-relaxed">
           {withRefs(turn.text, turn.citations)}
         </p>
+      )}
+      {turn.nearby && <NearbyList places={turn.nearby} lang={lang} />}
+      {!turn.nearby && !turn.pending && turn.places && turn.places.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {turn.places.map((p) => (
+            <li key={p.slug} className="flex flex-wrap gap-2">
+              <Link href={`/places/${p.slug}`} className="flex min-h-11 items-center gap-1 rounded-full border-[1.5px] border-brand px-4 font-medium text-brand">
+                {p.name}
+                <ChevronLeft aria-hidden="true" className="h-4 w-4 ltr:-scale-x-100" />
+              </Link>
+              <Directions place={p} />
+            </li>
+          ))}
+        </ul>
       )}
       {turn.citations && turn.citations.length > 0 && (
         <div className="space-y-1 border-t border-ink/10 pt-2">
@@ -101,16 +117,79 @@ export function ModelReply({ turn, lang, elapsed }: { turn: Turn; lang: Lang; el
   );
 }
 
-/** The conversation: turns, suggestions, the question box and "share my location". */
-export function GuideConversation({ chat, lang, autoFocus = false }: { chat: Chat; lang: Lang; autoFocus?: boolean }) {
+/** Opens the phone's maps app with the route from where the visitor is. */
+function Directions({ place }: { place: { name: string; lat: number; lng: number } }) {
   const t = useTranslations("guide");
-  const bubbleDir = lang === "en" ? "auto" : undefined;
+  return (
+    <a
+      href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t("directionsTo", { name: place.name })}
+      className="flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 font-medium text-paper"
+    >
+      <Navigation aria-hidden="true" className="h-4 w-4" />
+      {t("directions")}
+    </a>
+  );
+}
+
+/** Distances from the visitor, nearest places first. */
+function NearbyList({ places, lang }: { places: NonNullable<Turn["nearby"]>; lang: Lang }) {
+  const t = useTranslations("guide");
+  return (
+    <ul className="space-y-2">
+      {places.map((p) => (
+        <li key={p.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface p-3">
+          <div className="min-w-0 flex-1">
+            <Link href={`/places/${p.slug}`} className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+              {p.name}
+            </Link>
+            <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+              <span className="font-semibold text-ink">{formatDistance(p.km, lang)}</span>
+              {p.km < 3 && (
+                <span className="flex items-center gap-1">
+                  <Footprints aria-hidden="true" className="h-4 w-4" />
+                  {t("walkMin", { min: p.walkMin })}
+                </span>
+              )}
+              <span className="flex items-center gap-1">
+                <Car aria-hidden="true" className="h-4 w-4" />
+                {t("driveMin", { min: p.driveMin })}
+              </span>
+            </p>
+          </div>
+          <Directions place={p} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The conversation: turns, suggestions, the question box and "share my location". */
+export function GuideConversation({
+  chat,
+  lang,
+  autoFocus = false,
+  suggestions: given,
+  greeting,
+}: {
+  chat: Chat;
+  lang: Lang;
+  autoFocus?: boolean;
+  /** First questions to offer; defaults to the place questions. */
+  suggestions?: string[];
+  /** أنيس's opening words, before the first question. */
+  greeting?: string;
+}) {
+  const t = useTranslations("guide");
+  const bubbleDir = lang === "ar" ? undefined : "auto";
   const [input, setInput] = useState("");
   const listRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { turns, busy, elapsed } = chat;
 
-  const suggestions = [t("suggestStory"), t("suggestNext"), t("suggestElderly")];
+  const suggestions = given ?? [t("suggestStory"), t("suggestNext"), t("suggestElderly")];
 
   // Grow the question box with its content (up to ~5 lines).
   const autoGrow = (el: HTMLTextAreaElement) => {
@@ -137,18 +216,23 @@ export function GuideConversation({ chat, lang, autoFocus = false }: { chat: Cha
 
   return (
     <div className="space-y-4">
+      {greeting && turns.length === 0 && (
+        <p className="me-4 rounded-2xl rounded-ss-md bg-sand px-4 py-3 text-lg leading-relaxed">{greeting}</p>
+      )}
       {turns.length > 0 && (
-        <ol ref={listRef} className="space-y-3">
+        <ol ref={listRef} className="grid gap-3">
           {turns.map((tn, i) =>
             tn.role === "user" ? (
-              <li key={i} className="ms-8 rounded-2xl bg-primary px-4 py-3 text-paper">
+              <li key={i} className="ms-8 w-fit justify-self-end rounded-2xl rounded-ee-md bg-primary-dark px-4 py-3 text-paper">
                 {/* The direction sits inside the bubble so its margin stays on the page's side. */}
                 <span dir={bubbleDir} className="block">
+                  <span className="sr-only">{t("you")}: </span>
                   {tn.text}
                 </span>
               </li>
             ) : (
-              <li key={i} className="me-4 space-y-3 rounded-2xl bg-sand/60 px-4 py-3">
+              <li key={i} className="me-4 min-w-0 space-y-3 rounded-2xl rounded-ss-md bg-sand px-4 py-3">
+                <span className="sr-only">{t("anees")}: </span>
                 <ModelReply turn={tn} lang={lang} elapsed={elapsed} />
               </li>
             )
@@ -163,7 +247,7 @@ export function GuideConversation({ chat, lang, autoFocus = false }: { chat: Cha
               key={s}
               type="button"
               onClick={() => send(s)}
-              className="min-h-11 rounded-full border border-ink/15 bg-sand/50 px-4 py-2 text-start font-medium"
+              className="min-h-11 rounded-full border-[1.5px] border-brand px-4 py-2 text-start font-medium text-brand"
             >
               {s}
             </button>
@@ -193,7 +277,7 @@ export function GuideConversation({ chat, lang, autoFocus = false }: { chat: Cha
             rows={2}
             maxLength={600}
             placeholder={t("placeholder")}
-            className="min-h-12 w-full resize-none rounded-2xl border border-ink/15 bg-sand/40 px-4 py-3 text-lg"
+            className="min-h-12 w-full resize-none rounded-3xl border border-ink/40 bg-surface px-5 py-3 text-lg"
           />
         </label>
         <button
@@ -208,16 +292,20 @@ export function GuideConversation({ chat, lang, autoFocus = false }: { chat: Cha
 
       <button
         type="button"
-        onClick={chat.shareLocation}
-        disabled={chat.locating || !!chat.location}
-        className="flex min-h-11 items-center gap-2 text-sm font-medium underline disabled:no-underline disabled:opacity-70"
+        onClick={() => void chat.shareLocation()}
+        aria-disabled={chat.locating || busy || undefined}
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-brand px-4 font-semibold text-brand aria-disabled:opacity-60"
       >
-        <LocateFixed aria-hidden="true" className="h-4 w-4" />
-        {chat.location ? t("locationOn") : chat.locating ? t("locating") : t("shareLocation")}
+        {chat.locating ? (
+          <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
+        ) : (
+          <LocateFixed aria-hidden="true" className="h-5 w-5" />
+        )}
+        {chat.locating ? t("locating") : chat.location ? t("updateLocation") : t("shareLocation")}
       </button>
       {chat.locationError && (
-        <p role="alert" className="text-sm">
-          {t("locationError")}
+        <p role="alert" className="rounded-2xl bg-accent/15 p-3">
+          {t(`locationProblem.${chat.locationError}`)}
         </p>
       )}
       <p role="status" className="sr-only">

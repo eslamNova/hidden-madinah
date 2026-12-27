@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { FONT_STEPS, FONT_STEP_STORAGE_KEY } from "@/lib/constants";
 
 /**
- * 3-step text-size control (18 / 20 / 23px on <html>), persisted in
+ * 3-step text-size control (16 / 18 / 21px on <html>), persisted in
  * localStorage. The inline script in layout.tsx applies the saved step before
  * hydration, so here we only read the current DOM state.
  */

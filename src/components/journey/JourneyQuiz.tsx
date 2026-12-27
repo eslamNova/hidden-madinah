@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, XCircle } from "lucide-react";
 import type { PlayerQuiz } from "@/lib/journey-view";
@@ -12,31 +12,34 @@ import type { PlayerQuiz } from "@/lib/journey-view";
  */
 export function JourneyQuiz({
   quiz,
-  phase,
   initial,
   onDone,
   onBack,
 }: {
   quiz: PlayerQuiz[];
-  phase: "pre" | "post";
   initial?: number[];
   onDone: (answers: number[]) => void;
-  /** Post-quiz only: back to the last stop. */
+  /** Back to the last stop. */
   onBack?: () => void;
 }) {
   const t = useTranslations("journey");
   const [answers, setAnswers] = useState<number[]>(initial ?? quiz.map(() => -1));
   const [revealed, setRevealed] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
   const complete = answers.every((a) => a >= 0);
 
   return (
-    <section className="space-y-5" aria-labelledby="quiz-title">
+    <section ref={rootRef} className="space-y-5" aria-labelledby="quiz-title">
       <div className="space-y-1">
         <h2 id="quiz-title" tabIndex={-1} data-step-heading className="text-2xl outline-none">
-          {phase === "pre" ? t("preTitle") : t("postTitle")}
+          {t("postTitle")}
         </h2>
-        <p className="text-muted">{phase === "pre" ? t("preIntro") : t("postIntro")}</p>
+        <p className="text-muted">{t("postIntro")}</p>
       </div>
+
+      <p role="status" className={revealed ? "font-semibold text-brand" : "sr-only"}>
+        {revealed ? t("quizResult", { n: score(quiz, answers) ?? 0, total: quiz.length }) : ""}
+      </p>
 
       <ol className="space-y-5">
         {quiz.map((q, qi) => (
@@ -67,13 +70,23 @@ export function JourneyQuiz({
                         type="radio"
                         name={`q${qi}`}
                         checked={chosen}
-                        disabled={revealed}
-                        onChange={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
+                        aria-disabled={revealed || undefined}
+                        onChange={() => !revealed && setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
                         className="h-5 w-5"
                       />
                       <span className="flex-1">{opt}</span>
-                      {correct && <CheckCircle2 aria-label={t("correct")} className="h-5 w-5 text-brand" />}
-                      {wrong && <XCircle aria-label={t("incorrect")} className="h-5 w-5" />}
+                      {correct && (
+                        <>
+                          <span className="sr-only">({t("correct")})</span>
+                          <CheckCircle2 aria-hidden="true" className="h-5 w-5 text-brand" />
+                        </>
+                      )}
+                      {wrong && (
+                        <>
+                          <span className="sr-only">({t("incorrect")})</span>
+                          <XCircle aria-hidden="true" className="h-5 w-5" />
+                        </>
+                      )}
                     </label>
                   );
                 })}
@@ -90,11 +103,15 @@ export function JourneyQuiz({
       </ol>
 
       <div className="flex flex-wrap gap-3">
-        {phase === "post" && !revealed ? (
+        {!revealed ? (
           <button
             type="button"
             disabled={!complete}
-            onClick={() => setRevealed(true)}
+            onClick={() => {
+              setRevealed(true);
+              // Back to the first question, where the answers now are.
+              rootRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus();
+            }}
             className="min-h-12 rounded-2xl bg-primary px-6 text-lg font-semibold text-paper disabled:opacity-50"
           >
             {t("showAnswers")}
@@ -106,7 +123,7 @@ export function JourneyQuiz({
             onClick={() => onDone(answers)}
             className="min-h-12 rounded-2xl bg-primary px-6 text-lg font-semibold text-paper disabled:opacity-50"
           >
-            {phase === "pre" ? t("startJourney") : t("finish")}
+            {t("finish")}
           </button>
         )}
         {onBack && (
@@ -114,7 +131,7 @@ export function JourneyQuiz({
             {t("previous")}
           </button>
         )}
-        {phase === "pre" && (
+        {!revealed && (
           <button
             type="button"
             onClick={() => onDone(quiz.map(() => -1))}

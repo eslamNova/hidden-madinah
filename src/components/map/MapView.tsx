@@ -9,6 +9,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTranslations } from "next-intl";
+import Link from "@/components/i18n/Link";
 import { MADINAH_BOUNDS, MADINAH_CENTER } from "@/lib/geo";
 import { CATEGORY_META, CATEGORY_ORDER, mapStyleUrl } from "@/lib/maps";
 import { useLang } from "@/lib/use-lang";
@@ -18,6 +19,7 @@ import {
   createPinElement,
   ensureRtlTextPlugin,
   mapControlCorner,
+  mapLocale,
 } from "./map-utils";
 import { MapBottomSheet, type MapPlacePreview } from "./MapBottomSheet";
 
@@ -54,6 +56,7 @@ export function MapView({ pins }: { pins: MapPin[] }) {
     ensureRtlTextPlugin();
 
     const map = new MaplibreMap({
+      locale: mapLocale(t),
       container,
       style: mapStyleUrl(theme),
       center: viewRef.current?.center ?? [MADINAH_CENTER.lng, MADINAH_CENTER.lat],
@@ -87,14 +90,14 @@ export function MapView({ pins }: { pins: MapPin[] }) {
     if (!map) return;
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = pins.map(({ place, lat, lng }) => {
-      const el = createPinElement(CATEGORY_META[place.category].color, place.name_ar);
+      const el = createPinElement(CATEGORY_META[place.category].color, place.name_ar, `${place.name_ar}، ${tPlaces(`category.${place.category}`)}`);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         setSelected(place);
       });
       return new Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
     });
-  }, [pins, theme, lang]);
+  }, [pins, theme, lang, tPlaces]);
 
   return (
     // 5.5rem = floating-dock clearance only; there is no top bar anymore.
@@ -109,7 +112,14 @@ export function MapView({ pins }: { pins: MapPin[] }) {
       >
         {loading ? t("loading") : ""}
       </p>
-      <div ref={containerRef} className="h-full w-full" aria-label={t("title")} />
+      <h1 className="sr-only">{t("title")}</h1>
+      <Link
+        href="/places"
+        className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-16 focus:z-20 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-3 focus:text-paper"
+      >
+        {t("asList")}
+      </Link>
+      <div ref={containerRef} className="h-full w-full" role="region" aria-label={t("title")} />
       {/* end = the corner maplibre puts its 48px zoom/geolocate stack in
           (physical left in RTL, right in LTR — see mapControlCorner), so
           inset past it; and below the floating text-size/language row, which

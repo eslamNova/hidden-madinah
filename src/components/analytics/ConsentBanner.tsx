@@ -59,7 +59,7 @@ export function ConsentBanner({
 
         <Link
           href="/privacy"
-          className="mt-3 inline-block text-sm text-brand underline underline-offset-4"
+          className="mt-1 inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-4"
         >
           {t("learnMore")}
         </Link>

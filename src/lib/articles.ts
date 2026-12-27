@@ -63,7 +63,7 @@ function toSummary(row: ArticleRow, lang: Lang): ArticleSummary {
     slug: row.slug,
     title: en ? row.title_en!.trim() : row.title_ar,
     titleLang: en ? "en" : "ar",
-    excerpt: lang === "en" ? (en ? clean(row.excerpt_en) : null) : clean(row.excerpt_ar),
+    excerpt: lang === "ar" ? clean(row.excerpt_ar) : en ? clean(row.excerpt_en) : null,
     publishedAt: row.published_at ?? row.created_at,
     updatedAt: row.updated_at,
     tags: [...new Set((row.tags ?? []).map(normalizeTag).filter(Boolean))],
@@ -77,10 +77,11 @@ function toSummary(row: ArticleRow, lang: Lang): ArticleSummary {
 
 function toArticle(row: ArticleRow, lang: Lang): Article {
   const summary = toSummary(row, lang);
-  const available = lang === "ar" || summary.hasEnglish;
+  // No articles are written in Urdu yet: Urdu pages say so and link the Arabic.
+  const available = lang === "ar" || (lang === "en" && summary.hasEnglish);
   return {
     ...summary,
-    body: lang === "en" ? (available ? row.body_en ?? "" : "") : row.body_ar,
+    body: lang === "ar" ? row.body_ar : available ? row.body_en ?? "" : "",
     sources: parseSources(row.sources),
     available,
   };
@@ -103,7 +104,7 @@ export async function getPublishedArticles(lang: Lang = "ar"): Promise<ArticleLi
   if (isMissingTable(error)) return { articles: [], arabicOnly: 0 };
   if (error) throw error;
   const all = (data ?? []).map((row) => toSummary(row, lang));
-  const articles = lang === "en" ? all.filter((a) => a.hasEnglish) : all;
+  const articles = lang === "ar" ? all : lang === "en" ? all.filter((a) => a.hasEnglish) : [];
   return { articles, arabicOnly: all.length - articles.length };
 }
 

@@ -3,13 +3,16 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteAnalytics } from "@/components/analytics/SiteAnalytics";
+import { AneesProvider } from "@/components/anees/AneesProvider";
+import { FocusOnNavigate } from "@/components/layout/FocusOnNavigate";
 import { FloatingTextSize } from "@/components/layout/FloatingTextSize";
 import { ImmersiveBody } from "@/components/layout/ImmersiveBody";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { siteDescription, siteName, siteUrl } from "@/lib/constants";
-import { thmanyahSans, thmanyahSerif } from "@/lib/fonts";
-import type { Lang } from "@/lib/i18n";
+import { notoNastaliqUrdu, thmanyahSans, thmanyahSerif } from "@/lib/fonts";
+import { LANGS, dirOf, type Lang } from "@/lib/i18n";
+import { OG_LOCALE } from "@/lib/page-metadata";
 import { jsonLdGraph, organizationNode, websiteNode } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/JsonLd";
 
@@ -34,8 +37,8 @@ export function rootMetadata(lang: Lang): Metadata {
       siteName: name,
       title: name,
       description,
-      locale: lang === "ar" ? "ar_SA" : "en_US",
-      alternateLocale: lang === "ar" ? "en_US" : "ar_SA",
+      locale: OG_LOCALE[lang],
+      alternateLocale: LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]),
       type: "website",
       images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: name, type: "image/jpeg" }],
     },
@@ -80,10 +83,10 @@ export async function SiteDocument({ lang, children }: { lang: Lang; children: R
   return (
     <html
       lang={lang}
-      dir={lang === "ar" ? "rtl" : "ltr"}
+      dir={dirOf(lang)}
       // data-font-step / data-theme are set pre-paint by the inline script.
       suppressHydrationWarning
-      className={`${thmanyahSans.variable} ${thmanyahSerif.variable}`}
+      className={`${thmanyahSans.variable} ${thmanyahSerif.variable}${lang === "ur" ? ` ${notoNastaliqUrdu.variable}` : ""}`}
     >
       {/* This component IS the root layout's document (both root layouts render it). */}
       {/* eslint-disable-next-line @next/next/no-head-element */}
@@ -98,13 +101,17 @@ export async function SiteDocument({ lang, children }: { lang: Lang; children: R
           >
             {t("skipToContent")}
           </a>
-          <ImmersiveBody />
-          <OfflineBanner />
-          <FloatingTextSize />
-          <main id="main" className="pb-28">
-            {children}
-          </main>
-          <BottomNav />
+          {/* أنيس follows the visitor across pages (and keeps the conversation). */}
+          <AneesProvider>
+            <ImmersiveBody />
+            <OfflineBanner />
+            <FloatingTextSize />
+            <FocusOnNavigate />
+            <main id="main" tabIndex={-1} className="pb-28 outline-none">
+              {children}
+            </main>
+            <BottomNav />
+          </AneesProvider>
           {/* Cookieless, so it needs no consent and runs for everyone. This is
               the count we quote — first-party path, so ad blockers can't
               silently shave it the way they do gtag. */}

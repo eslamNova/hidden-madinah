@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 /**
- * Claude client for the visitor-facing AI: قنديل (the guide chat) and the
+ * Claude client for the visitor-facing AI: أنيس (the guide chat) and the
  * trip planner's request reader. Server-side only: ANTHROPIC_API_KEY must
  * never reach the browser (no NEXT_PUBLIC_ prefix).
  *

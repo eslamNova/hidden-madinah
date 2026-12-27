@@ -6,13 +6,17 @@ import { BookOpen, Car, CheckCircle2, Footprints, Heart, MapPinned, TriangleAler
 import type { PlayerStop, StopSource } from "@/lib/journey-view";
 import { parseSamarrai } from "@/lib/citations";
 import { formatDistance } from "@/lib/geo";
-import type { Lang } from "@/lib/i18n";
+import { dirOf, type Lang } from "@/lib/i18n";
 import { narrationSrc } from "@/lib/narration-audio";
-import { addVisit, readVisits, VISITS_EVENT } from "@/lib/visits";
+import { addVisit, lastAt, readVisits, VISITS_EVENT } from "@/lib/visits";
 import { PlaceImage } from "@/components/place/PlaceImage";
-import { Qandil } from "@/components/qandil/Qandil";
+import { AneesCard } from "@/components/anees/Anees";
+import { StoryPage } from "@/components/kids/StoryPage";
 import { AudioButton } from "@/components/audio/AudioButton";
 import { NarrationPlayer } from "./NarrationPlayer";
+
+/** A check-in older than this can be renewed: the visitor came back. */
+const RECENT_MS = 6 * 3_600_000;
 
 export function StopView({
   stop,
@@ -38,7 +42,7 @@ export function StopView({
 
   useEffect(() => {
     if (preview) return;
-    const sync = () => setHere(!!stop.placeSlug && readVisits().some((v) => v.slug === stop.placeSlug));
+    const sync = () => setHere(!!stop.placeSlug && readVisits().some((v) => v.slug === stop.placeSlug && Date.now() - lastAt(v) < RECENT_MS));
     sync();
     window.addEventListener(VISITS_EVENT, sync);
     return () => window.removeEventListener(VISITS_EVENT, sync);
@@ -46,7 +50,9 @@ export function StopView({
 
   const script = kids && stop.scriptKids ? stop.scriptKids : stop.script;
   // The recorded narration of this script when one is installed (else the device's voice reads it).
-  const audio = narrationSrc(journeySlug, stop.order, kids && stop.scriptKids ? "kids-ar" : lang === "en" ? "en" : "ar");
+  // No Urdu recordings yet: Urdu pages use the device's Urdu voice where it has one.
+  const audio =
+    lang === "ur" ? null : narrationSrc(journeySlug, stop.order, kids && stop.scriptKids ? "kids-ar" : lang === "en" ? "en" : "ar");
   // The human moment and the reflection read aloud: Arabic pages only.
   const momentAudio = lang === "ar" ? narrationSrc(journeySlug, stop.order, "moment-ar") : null;
   const reflectionAudio = lang === "ar" ? narrationSrc(journeySlug, stop.order, "reflection-ar") : null;
@@ -71,33 +77,34 @@ export function StopView({
         <div
           className="overflow-hidden rounded-3xl"
           {...(stop.placeSlug
-            ? { "data-qandil": "place", "data-qandil-place": stop.placeSlug, "data-qandil-label": stop.title }
-            : { "data-qandil": "section", "data-qandil-label": stop.title })}
+            ? { "data-anees": "place", "data-anees-place": stop.placeSlug, "data-anees-label": stop.title }
+            : { "data-anees": "section", "data-anees-label": stop.title })}
         >
-          <PlaceImage media={stop.cover} alt={stop.title} sizes="(min-width: 768px) 720px, 100vw" className="aspect-[16/10] w-full object-cover" />
+          <PlaceImage media={stop.cover} alt="" sizes="(min-width: 768px) 720px, 100vw" className="aspect-[16/10] w-full object-cover" />
         </div>
       )}
 
       {script && <NarrationPlayer text={script} lang={lang} src={audio} />}
 
-      {stop.scriptKids && (
+      {(stop.scriptKids || stop.kidsPages.length > 0) && (
         <label className="flex min-h-11 items-center gap-3 font-medium">
           <input type="checkbox" checked={kids} onChange={(e) => onKidsChange(e.target.checked)} className="h-5 w-5" />
           {t("kidsVersion")}
         </label>
       )}
 
-      {script && (
-        <p data-qandil="section" data-qandil-label={stop.title} className="whitespace-pre-line text-lg leading-loose">
+      {kids && stop.kidsPages.map((p) => <StoryPage key={p.title} page={p} headingLevel={3} />)}
+      {script && !(kids && stop.kidsPages.length > 0) && (
+        <p data-anees="section" data-anees-label={stop.title} className="whitespace-pre-line text-lg leading-loose">
           {script}
         </p>
       )}
-      {lang === "en" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
+      {lang !== "ar" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
 
       {stop.humanMoment && (
         <aside
-          data-qandil="section"
-          data-qandil-label={t("humanMoment")}
+          data-anees="section"
+          data-anees-label={t("humanMoment")}
           className="flex gap-3 rounded-2xl border-[1.5px] border-accent/60 bg-sand/60 p-4"
         >
           <Heart aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
@@ -122,7 +129,7 @@ export function StopView({
                 {s.textLang === lang ? (
                   s.text
                 ) : (
-                  <span lang={s.textLang} dir={s.textLang === "ar" ? "rtl" : "ltr"}>
+                  <span lang={s.textLang} dir={dirOf(s.textLang)}>
                     {s.text}
                   </span>
                 )}
@@ -146,15 +153,16 @@ export function StopView({
       {stop.placeSlug && (
         <button
           type="button"
-          disabled={here}
+          aria-disabled={here || undefined}
           onClick={() => {
+            if (here) return;
             if (preview) setHere(true);
             else addVisit(stop.placeSlug!, "journey");
           }}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-primary px-5 text-lg font-semibold text-brand disabled:border-transparent disabled:bg-primary/10"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-primary px-5 text-lg font-semibold text-brand aria-disabled:border-transparent aria-disabled:bg-primary/10"
         >
           <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
-          {here ? t("checkedIn") : t("checkIn")}
+          <span role="status">{here ? t("checkedIn") : t("checkIn")}</span>
         </button>
       )}
 
@@ -171,8 +179,8 @@ export function StopView({
 
       {stop.reflection && (
         <blockquote
-          data-qandil="section"
-          data-qandil-label={t("reflect")}
+          data-anees="section"
+          data-anees-label={t("reflect")}
           className="border-s-4 border-primary ps-4 text-lg italic leading-relaxed"
         >
           <span className="flex items-center justify-between gap-2 text-sm font-semibold not-italic text-brand">
@@ -205,7 +213,7 @@ export function StopView({
         </section>
       )}
 
-      <Qandil journey={journeySlug} stop={stop.order} place={stop.placeSlug ?? undefined} name={stop.title} />
+      <AneesCard journey={journeySlug} stop={stop.order} place={stop.placeSlug ?? undefined} name={stop.title} />
     </article>
   );
 }

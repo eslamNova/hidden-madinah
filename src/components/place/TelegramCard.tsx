@@ -1,3 +1,4 @@
+import { NewTabNote } from "@/components/layout/NewTabNote";
 import { useLocale, useTranslations } from "next-intl";
 import { Send } from "lucide-react";
 import { TELEGRAM_CHANNEL } from "@/lib/constants";
@@ -31,7 +32,7 @@ export function TelegramCard() {
           <h2 className="text-lg leading-snug">{t("title")}</h2>
           <p className="text-muted">
             {t("description")}
-            {lang === "en" && <> {t("arabicNote")}</>}
+            {lang !== "ar" && <> {t("arabicNote")}</>}
           </p>
         </div>
         <a
@@ -40,7 +41,7 @@ export function TelegramCard() {
           rel="noopener noreferrer"
           className="press inline-flex min-h-12 items-center justify-center rounded-2xl border-[1.5px] border-ink/15 bg-surface px-5 text-base font-semibold text-ink shadow-sm sm:shrink-0"
         >
-          {t("join")}
+          {t("join")}<NewTabNote />
         </a>
       </div>
     </section>

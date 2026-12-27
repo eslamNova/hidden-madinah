@@ -1,3 +1,4 @@
+import { NewTabNote } from "@/components/layout/NewTabNote";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
@@ -53,7 +54,7 @@ export async function SourcesView({ lang }: { lang: Lang }) {
         <p className="leading-relaxed text-muted">{t("bookBody")}</p>
         <a href={WAFA_BOOK.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
           <ExternalLink aria-hidden="true" className="h-5 w-5 shrink-0" />
-          {t("bookLink")}
+          {t("bookLink")}<NewTabNote />
         </a>
       </Section>
 
@@ -94,7 +95,7 @@ export async function SourcesView({ lang }: { lang: Lang }) {
         <div className="flex flex-col items-start gap-1">
           <a href={TELEGRAM_CHANNEL} target="_blank" rel="noopener noreferrer" className={linkClass}>
             <Send aria-hidden="true" className="h-5 w-5 shrink-0" />
-            {t("reportTelegram")}
+            {t("reportTelegram")}<NewTabNote />
           </a>
           {CONTACT_EMAIL && (
             <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>

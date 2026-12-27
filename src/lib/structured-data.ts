@@ -1,5 +1,5 @@
 import { ogImageOf } from "@/lib/article-format";
-import { SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_NAME, SITE_NAME_EN, siteUrl, TELEGRAM_CHANNEL, WAFA_BOOK } from "@/lib/constants";
+import { SITE_NAME, SITE_NAME_EN, siteDescription, siteUrl, TELEGRAM_CHANNEL, WAFA_BOOK } from "@/lib/constants";
 import { coverImage, type OpeningHours } from "@/lib/content";
 import type { Tables } from "@/lib/database.types";
 import { localizeHref, type Lang } from "@/lib/i18n";
@@ -43,10 +43,12 @@ export const wafaBookId = () => `${siteUrl()}/sources#wafa-al-wafa`;
 export const placeEntityId = (slug: string) => `${siteUrl()}/places/${encodeURIComponent(slug)}#place`;
 
 const other = (lang: Lang): Lang => (lang === "ar" ? "en" : "ar");
+/** Urdu keeps the Arabic name (it is the site's name); its alternate is the English one. */
+const NAMES: Record<Lang, string> = { ar: SITE_NAME, en: SITE_NAME_EN, ur: SITE_NAME };
 
 /** The site's publisher. publishingPrinciples is the public sources and method page. */
 export function organizationNode(lang: Lang): JsonLdNode {
-  const names = { ar: SITE_NAME, en: SITE_NAME_EN };
+  const names = NAMES;
   return {
     "@type": "Organization",
     "@id": organizationId(),
@@ -60,14 +62,14 @@ export function organizationNode(lang: Lang): JsonLdNode {
 }
 
 export function websiteNode(lang: Lang): JsonLdNode {
-  const names = { ar: SITE_NAME, en: SITE_NAME_EN };
+  const names = NAMES;
   return {
     "@type": "WebSite",
     "@id": websiteId(lang),
     url: pageUrl("/", lang),
     name: names[lang],
     alternateName: names[other(lang)],
-    description: lang === "en" ? SITE_DESCRIPTION_EN : SITE_DESCRIPTION,
+    description: siteDescription(lang),
     inLanguage: lang,
     publisher: { "@id": organizationId() },
     publishingPrinciples: pageUrl("/sources", lang),
@@ -84,7 +86,7 @@ export function wafaBookNode(lang: Lang): JsonLdNode {
     inLanguage: "ar",
     author: { "@type": "Person", name: WAFA_BOOK.author.ar, alternateName: WAFA_BOOK.author.en },
     publisher: { "@type": "Organization", name: WAFA_BOOK.publisher.ar, alternateName: WAFA_BOOK.publisher.en },
-    bookEdition: WAFA_BOOK.edition[lang],
+    bookEdition: WAFA_BOOK.edition[lang === "en" ? "en" : "ar"],
     url: WAFA_BOOK.url,
     identifier: { "@type": "PropertyValue", propertyID: "Turath book", value: WAFA_BOOK.turathId },
   };

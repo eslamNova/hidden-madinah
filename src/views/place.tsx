@@ -1,3 +1,5 @@
+import { photoAlt } from "@/lib/media-alt";
+import { NewTabNote } from "@/components/layout/NewTabNote";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -20,7 +22,7 @@ import { PlaceImage, PlaceholderImage } from "@/components/place/PlaceImage";
 import { RelatedPlaces } from "@/components/place/RelatedPlaces";
 import { SeerahAppCard } from "@/components/place/SeerahAppCard";
 import { SHOW_SEERAH_APP } from "@/lib/constants";
-import { Qandil } from "@/components/qandil/Qandil";
+import { AneesCard } from "@/components/anees/Anees";
 import { QrCheckin } from "@/components/place/QrCheckin";
 import { DistanceToHere } from "@/components/place/DistanceToHere";
 import { VisitInfoCard } from "@/components/place/VisitInfoCard";
@@ -84,7 +86,7 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
   const tCommon = await getTranslations("common");
   const tNav = await getTranslations("nav");
   const tSeo = await getTranslations("seo");
-  const tQandil = await getTranslations("qandil");
+  const tAnees = await getTranslations("anees");
   const meta = CATEGORY_META[place.category];
   // Verified claims only (RLS + the query's filter); English: reviewed English only.
   const claims = await getPlaceClaims(place.id, lang);
@@ -117,9 +119,9 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
     <article className="space-y-8 pb-8">
       {/* Full-bleed hero: the photograph introduces the place, title over it. */}
       <header
-        data-qandil="place"
-        data-qandil-place={place.slug}
-        data-qandil-label={place.name_ar}
+        data-anees="place"
+        data-anees-place={place.slug}
+        data-anees-label={place.name_ar}
         className="relative min-h-[62dvh] overflow-hidden bg-basalt"
       >
         {hero ? (
@@ -179,7 +181,7 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
       <div className="mx-auto max-w-3xl space-y-8 px-4">
         {/* English texts are translations of the reviewed Arabic, not yet
             reviewed themselves: say so before the reader meets the story. */}
-        {lang === "en" && (
+        {lang !== "ar" && (
           <p className="text-sm leading-relaxed text-muted">{tCommon("translationNote")}</p>
         )}
 
@@ -214,12 +216,21 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
         {galleryMedia.length > 0 && (
           <section aria-label={t("gallery")} className="space-y-3">
             <h2 className="text-2xl">{t("gallery")}</h2>
-            <Gallery media={galleryMedia} placeName={place.name_ar} />
+            <Gallery
+              media={galleryMedia}
+              placeName={place.name_ar}
+              alts={Object.fromEntries(
+                galleryMedia.flatMap((m) => {
+                  const alt = photoAlt(m.id, lang);
+                  return alt ? [[m.id, alt]] : [];
+                })
+              )}
+            />
           </section>
         )}
 
         {view.story && (
-          <section aria-label={t("story")} data-qandil="section" data-qandil-label={t("story")} className="space-y-3">
+          <section aria-label={t("story")} data-anees="section" data-anees-label={t("story")} className="space-y-3">
             <h2 className="text-2xl">{t("story")}</h2>
             <span aria-hidden="true" className="gold-rule block h-px w-16" />
             <p className="whitespace-pre-line text-lg leading-loose">{view.story}</p>
@@ -229,8 +240,8 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
         {view.virtue && (
           <section
             aria-label={t("virtue")}
-            data-qandil="section"
-            data-qandil-label={t("virtue")}
+            data-anees="section"
+            data-anees-label={t("virtue")}
             className="space-y-3 rounded-3xl border-s-4 border-brand bg-surface p-5 shadow-[0_1px_2px_rgba(46,46,51,0.05),0_16px_40px_-16px_rgba(46,46,51,0.18)]"
           >
             <h2 className="text-2xl">{t("virtue")}</h2>
@@ -243,9 +254,9 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
         {view.tips && (
           <section
             aria-label={t("tips")}
-            data-qandil="section"
-            data-qandil-label={t("tips")}
-            data-qandil-ask={tQandil("askVisit")}
+            data-anees="section"
+            data-anees-label={t("tips")}
+            data-anees-ask={tAnees("askVisit")}
             className="space-y-3">
             <h2 className="text-2xl">{t("tips")}</h2>
             <span aria-hidden="true" className="gold-rule block h-px w-16" />
@@ -269,13 +280,13 @@ export async function PlaceView({ lang, params }: { lang: Lang; params: Params }
                 className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-lg font-semibold text-paper"
               >
                 <ExternalLink aria-hidden="true" className="h-5 w-5" />
-                {t("openInMaps")}
+                {t("openInMaps")}<NewTabNote />
               </a>
             )}
           </section>
         )}
 
-        <Qandil place={place.slug} name={place.name_ar} />
+        <AneesCard place={place.slug} name={place.name_ar} />
 
         {SHOW_SEERAH_APP && <SeerahAppCard />}
 

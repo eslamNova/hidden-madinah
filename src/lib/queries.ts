@@ -185,7 +185,7 @@ export async function getPublishedJourneys(lang: Lang = "ar"): Promise<(JourneyR
         .sort((a, b) => a.sort_order - b.sort_order)
         .map(({ places, ...s }) => {
           const place = places && places.is_published ? localizePlace(sortMedia(places), lang) : null;
-          return { ...localizeStop(s, lang, place?.name_ar), place };
+          return { ...localizeStop(s, lang, place?.name_ar, j.slug), place };
         }),
     }))
     // RLS hides unreviewed stops; a journey with none visible isn't ready.
@@ -221,7 +221,7 @@ export async function getJourney(
     .sort((a, b) => a.sort_order - b.sort_order)
     .map(({ places, ...s }) => {
       const place = places ? localizePlace(sortMedia(places), lang) : null;
-      return { ...localizeStop(s, lang, place?.name_ar), place };
+      return { ...localizeStop(s, lang, place?.name_ar, journey.slug), place };
     });
   // Stop citations plus quiz explanations (a quiz may explain with a claim
   // whose stop is hidden from this reader).
@@ -239,7 +239,8 @@ export async function getJourney(
       .in("id", ids)
       .in("source_id", WAFA_SOURCE_IDS); // stop citations are labelled Wafa al-Wafa
     if (claimsErr) throw claimsErr;
-    for (const c of rows ?? []) claims.set(c.id, lang === "ar" ? c : { ...c, text_ar: claimText(c, lang) ?? c.text_ar });
+    // Kept as stored: toPlayerJourney picks each claim's text in the page's language.
+    for (const c of rows ?? []) claims.set(c.id, c);
   }
   return {
     ...localizeJourney(journey, lang),
@@ -252,6 +253,19 @@ export async function getJourney(
       }),
     claims,
   };
+}
+
+/** The verified facts behind a storybook, with their place in the book. */
+export async function getClaimSources(ids: number[]) {
+  if (!ids.length) return [];
+  const { data, error } = await publicClient
+    .from("claims")
+    .select("id, text_ar, vol, page, hadith_ref, grading, sources(title_ar)")
+    .in("id", ids)
+    .eq("status", "verified")
+    .order("id");
+  if (error) throw error;
+  return data ?? [];
 }
 
 // ── Verified claims (place pages, sitemap, llms.txt) ───────────────────────
@@ -359,7 +373,7 @@ export async function getPlannerPlaces(lang: Lang = "ar"): Promise<import("@/lib
   if (error) throw error;
   const { data: claims, error: claimsErr } = await publicClient
     .from("claims")
-    .select("place_id, text_ar, text_en, en_reviewed, vol, page, kind, content_level")
+    .select("id, place_id, text_ar, text_en, en_reviewed, vol, page, kind, content_level")
     .eq("status", "verified")
     .in("source_id", WAFA_SOURCE_IDS) // shown with a «وفاء الوفاء» reference
     .not("place_id", "is", null);

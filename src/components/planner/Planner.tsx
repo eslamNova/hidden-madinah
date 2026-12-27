@@ -1,5 +1,6 @@
 "use client";
 
+import { NewTabNote } from "@/components/layout/NewTabNote";
 import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/i18n/Link";
 import { useTranslations } from "next-intl";
@@ -232,8 +233,10 @@ export function Planner({ places }: { places: PlannerPlace[] }) {
           <Sparkles aria-hidden="true" className="h-6 w-6 text-accent" />
           {t("askTitle")}
         </h2>
-        <p className="text-sm text-muted">{t("askHint")}</p>
+        <p id="ask-hint" className="text-sm text-muted">{t("askHint")}</p>
         <textarea
+          aria-labelledby="ask-title"
+          aria-describedby="ask-hint"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={3}
@@ -340,7 +343,7 @@ export function Planner({ places }: { places: PlannerPlace[] }) {
             </button>
           </div>
           {locationError && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="rounded-xl bg-accent/15 p-3">
               {t("locationError")}
             </p>
           )}
@@ -361,7 +364,7 @@ export function Planner({ places }: { places: PlannerPlace[] }) {
       {/* ── The plan ───────────────────────────────────────────────────── */}
       {/* One short announcement per change, not the whole list. */}
       <p role="status" className="sr-only">
-        {summary}
+        {summary} {plan.stops.map((s) => s.place.name).join("، ")}
       </p>
       <section className="space-y-5" aria-labelledby="plan-title">
         <h2 id="plan-title" className="text-2xl">{t("planTitle")}</h2>
@@ -445,7 +448,7 @@ export function Planner({ places }: { places: PlannerPlace[] }) {
                   className="flex min-h-12 items-center gap-2 rounded-2xl bg-primary px-5 font-semibold text-paper"
                 >
                   <MapIcon aria-hidden="true" className="h-5 w-5" />
-                  {maps.length === 1 ? t("openMaps") : t("openMapsPart", { n: i + 1 })}
+                  {maps.length === 1 ? t("openMaps") : t("openMapsPart", { n: i + 1 })}<NewTabNote />
                 </a>
               ))}
               <button type="button" onClick={share} className="flex min-h-12 items-center gap-2 rounded-2xl border-[1.5px] border-primary px-5 font-semibold text-brand">

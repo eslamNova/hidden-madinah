@@ -4,7 +4,8 @@ import { parseTransportOptions, stripVerify, type TransportOption } from "@/lib/
 import { PROPHETS_MOSQUE, driveMinutes, formatDistance, haversineKm, walkMinutes, type LatLng } from "@/lib/geo";
 import { WAFA_SOURCE_IDS } from "@/lib/constants";
 import type { Lang } from "@/lib/i18n";
-import { localizePlace } from "@/lib/i18n-content";
+import { claimText, localizePlace, sourceTexts } from "@/lib/i18n-content";
+import { mentionedPlaces, rankClaims } from "@/lib/guide/retrieve";
 
 /**
  * Builds everything the guide may say, in code, before the model sees it:
@@ -15,7 +16,8 @@ import { localizePlace } from "@/lib/i18n-content";
  * Written in the page's language: Arabic pages get exactly the Arabic below;
  * English pages get the same facts with English labels and place names, each
  * claim's reviewed English next to its Arabic, and the sources' English titles
- * for the citation list.
+ * for the citation list. Urdu pages get the English labels with Urdu place
+ * names, each claim's Urdu next to its Arabic, and the sources' Urdu titles.
  */
 
 const db = createClient<Database>(
@@ -43,6 +45,8 @@ export type GuideRequestContext = {
   stop?: number;           // 1-based stop order within the journey
   location?: LatLng;       // visitor location, only if they shared it
   lang?: Lang;             // the page's language (default Arabic)
+  question?: string;       // searched for place names and matching claims
+  previous?: string;       // the visitor's question before this one, for follow-ups
 };
 
 export type CitationInfo = {
@@ -67,7 +71,69 @@ export type GuideContext = {
   factsBlock: string;                  // [C] claims, one per line
   practicalBlock: string;              // computed practical facts
   claims: Map<number, CitationInfo>;   // allowed citation ids
+  places: PlaceLink[];                 // places the question names: the chat offers their page and directions
 };
+
+/** A place the chat can link to. */
+export type PlaceLink = { slug: string; name: string; lat: number; lng: number };
+
+/**
+ * Published places and verified claims, kept in memory for a few minutes:
+ * every question searches all of them, and reading them from the database
+ * each time would cost egress for data that changes a few times a week.
+ */
+const TTL_MS = 10 * 60_000;
+type Library = { places: GuidePlace[]; claims: GuideClaim[]; journeys: { slug: string; title_ar: string; title_en: string | null; stops: number }[] };
+let library: { at: number; data: Promise<Library> } | null = null;
+
+const CLAIM_COLS =
+  "id, place_id, topic, text_ar, text_en, en_reviewed, source_id, vol, page, samarrai_ref, hadith_ref, grading, content_level, kind, quote_ar";
+
+async function readLibrary(): Promise<Library> {
+  const [places, claims, journeys] = await Promise.all([
+    db
+      .from("places")
+      .select("id, slug, name_ar, name_en, lat, lng, transport_options, opening_hours, open_status_ar, has_stairs, wheelchair_ok, walking_effort, visit_minutes, best_time_ar")
+      .eq("is_published", true),
+    db.from("claims").select(CLAIM_COLS).eq("status", "verified").order("id"),
+    db.from("journeys").select("slug, title_ar, title_en, journey_stops(id)").eq("is_published", true).order("sort_order"),
+  ]);
+  if (places.error) throw places.error;
+  if (claims.error) throw claims.error;
+  if (journeys.error) console.error("guide journeys lookup failed", journeys.error.message);
+  return {
+    places: (places.data ?? []) as GuidePlace[],
+    claims: (claims.data ?? []) as GuideClaim[],
+    journeys: (journeys.data ?? []).map((j) => ({ slug: j.slug, title_ar: j.title_ar, title_en: j.title_en, stops: j.journey_stops.length })),
+  };
+}
+
+function getLibrary(): Promise<Library> {
+  if (!library || Date.now() - library.at > TTL_MS) {
+    const entry = { at: Date.now(), data: readLibrary() };
+    // A failed read is not kept.
+    entry.data.catch(() => {
+      if (library === entry) library = null;
+    });
+    library = entry;
+  }
+  return library.data;
+}
+
+export type NearbyPlace = PlaceLink & { km: number; walkMin: number; driveMin: number };
+
+/** Every place by distance from a point, for "distances from my location" (no model involved). */
+export async function nearbyPlaces(from: LatLng, lang: Lang): Promise<NearbyPlace[]> {
+  const { places } = await getLibrary();
+  return places
+    .flatMap((p) => {
+      const at = coords(p);
+      if (!at) return [];
+      const km = haversineKm(from, at);
+      return [{ slug: p.slug, name: placeTexts(p, lang).name, ...at, km, walkMin: walkMinutes(km), driveMin: driveMinutes(km) }];
+    })
+    .sort((a, b) => a.km - b.km);
+}
 
 /** Every sentence the context is built from, per language. */
 type Phrases = {
@@ -97,6 +163,9 @@ type Phrases = {
   transport: (name: string, items: string[]) => string;
   bestTime: (text: string) => string;
   fromMosque: (distance: string) => string;
+  allPlaces: (items: string[]) => string;
+  journeys: (items: string[]) => string;
+  moreFacts: string;
   mosque: string;
   hadith: (ref: string, grading: string | null) => string;
   book: (title: string, page: number | null) => string;
@@ -116,7 +185,7 @@ const sentence = (text: string) => text.replace(/[\s.]+$/, "");
 const fare = (o: TransportOption, unit: string) =>
   o.min_sar != null ? ` ${o.min_sar}${o.max_sar != null ? `–${o.max_sar}` : ""} ${unit}` : "";
 
-const PHRASES: Record<Lang, Phrases> = {
+const BASE_PHRASES: Record<"ar" | "en", Phrases> = {
   ar: {
     openAlways: "مفتوح على مدار اليوم",
     openDaily: (spans) => `يوميًا ${spans.join("، ")}`,
@@ -144,6 +213,9 @@ const PHRASES: Record<Lang, Phrases> = {
     transport: (name, items) => `المواصلات إلى ${name} من المسجد النبوي: ${items.join("؛ ")}.`,
     bestTime: (text) => `أفضل وقت للزيارة: ${text}.`,
     fromMosque: (distance) => `المسافة من المسجد النبوي: ${distance}.`,
+    journeys: (items) => `الرحلات المنشورة في المنصة (صفحة «الرحلات»): ${items.join("؛ ")}.`,
+    moreFacts: "معلومات معتمدة أخرى توافق السؤال (عن مواضع قد تكون غير هذه الصفحة):",
+    allPlaces: (items) => `مواضع المنصة وبُعد كلٍّ منها عن المسجد النبوي: ${items.join("؛ ")}.`,
     mosque: "المسجد النبوي",
     hadith: (ref, grading) => `التخريج: ${ref}${grading ? ` (${grading})` : ""}`,
     book: (title, page) => `المصدر: ${title}${page != null ? ` ص${page}` : ""}`,
@@ -180,6 +252,9 @@ const PHRASES: Record<Lang, Phrases> = {
     transport: (name, items) => `Transport to ${name} from the Prophet's Mosque: ${items.join("; ")}.`,
     bestTime: (text) => `Best time to visit: ${sentence(text)}.`,
     fromMosque: (distance) => `Distance from the Prophet's Mosque: ${distance}.`,
+    journeys: (items) => `Journeys published on the platform (the Journeys page): ${items.join("; ")}.`,
+    moreFacts: "More verified facts that match the question (they may be about places other than this page's):",
+    allPlaces: (items) => `The platform's places and their distance from the Prophet's Mosque: ${items.join("; ")}.`,
     mosque: "The Prophet's Mosque",
     hadith: (ref, grading) => `hadith source: ${ref}${grading ? ` (${grading})` : ""}`,
     book: (title, page) => `source: ${title}${page != null ? `, p. ${page}` : ""}`,
@@ -190,6 +265,9 @@ const PHRASES: Record<Lang, Phrases> = {
     noFacts: "(No verified facts yet for this place)",
   },
 };
+
+// Urdu pages: the model reads the computed information in English and answers in Urdu.
+const PHRASES: Record<Lang, Phrases> = { ...BASE_PHRASES, ur: BASE_PHRASES.en };
 
 const coords = (p: { lat: number | string | null; lng: number | string | null }): LatLng | null =>
   p.lat != null && p.lng != null ? { lat: Number(p.lat), lng: Number(p.lng) } : null;
@@ -228,26 +306,21 @@ type PlaceTexts = { name: string; openStatus: string | null; bestTime: string | 
 function placeTexts(p: GuidePlace, lang: Lang): PlaceTexts {
   const arTransport = parseTransportOptions(p.transport_options);
   if (lang === "ar") return { name: p.name_ar, openStatus: p.open_status_ar, bestTime: p.best_time_ar, transport: arTransport };
-  const en = localizePlace(p, "en");
-  const enTransport = parseTransportOptions(en.transport_options);
+  const tr = localizePlace(p, lang);
+  const trTransport = parseTransportOptions(tr.transport_options);
   return {
-    name: en.name_ar,
-    openStatus: en.open_status_ar ?? p.open_status_ar,
-    bestTime: en.best_time_ar ?? p.best_time_ar,
-    // A partial translation would drop fares: keep the Arabic set unless every option has English.
-    transport: enTransport.length === arTransport.length ? enTransport : arTransport,
+    name: tr.name_ar,
+    openStatus: tr.open_status_ar ?? p.open_status_ar,
+    bestTime: tr.best_time_ar ?? p.best_time_ar,
+    // A partial translation would drop fares: keep the Arabic set unless every option is translated.
+    transport: trTransport.length === arTransport.length ? trTransport : arTransport,
   };
 }
 
 export async function buildGuideContext(req: GuideRequestContext): Promise<GuideContext> {
-  const lang: Lang = req.lang === "en" ? "en" : "ar";
+  const lang: Lang = req.lang === "en" || req.lang === "ur" ? req.lang : "ar";
   const t = PHRASES[lang];
-  const { data: places, error: placesErr } = await db
-    .from("places")
-    .select("id, slug, name_ar, name_en, lat, lng, transport_options, opening_hours, open_status_ar, has_stairs, wheelchair_ok, walking_effort, visit_minutes, best_time_ar")
-    .eq("is_published", true);
-  if (placesErr) throw placesErr;
-  const all = (places ?? []) as GuidePlace[];
+  const { places: all, claims: allClaims, journeys } = await getLibrary();
   const bySlug = new Map(all.map((p) => [p.slug, p]));
   const byId = new Map(all.map((p) => [p.id, p]));
   const texts = new Map(all.map((p) => [p.id, placeTexts(p, lang)]));
@@ -272,10 +345,11 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
       const stops = [...(journey.journey_stops ?? [])].sort((a, b) => a.sort_order - b.sort_order);
       // Arabic: the stop's own title, else the place name. English: the stop's
       // English title, else the place's English name, else the Arabic title.
+      // Urdu: the place's Urdu name, else the Arabic title.
       const stopTitle = (s: (typeof stops)[number], p: GuidePlace | undefined, fallback: string) =>
-        lang === "en"
-          ? s.title_en || (p ? nameOf(p) : null) || s.title_ar || fallback
-          : s.title_ar ?? p?.name_ar ?? fallback;
+        lang === "ar"
+          ? s.title_ar ?? p?.name_ar ?? fallback
+          : (lang === "en" ? s.title_en : null) || (p ? nameOf(p) : null) || s.title_ar || fallback;
       journeyLine = t.journey((lang === "en" && journey.title_en) || journey.title_ar, stops.length);
       stops.forEach((s) => (s.place_id ? journeyPlaceIds.add(s.place_id) : (includeTopic = true)));
       const idx = req.stop ? stops.findIndex((s) => s.sort_order === req.stop) : -1;
@@ -310,32 +384,40 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
   }
   if (!current && !req.journey) includeTopic = true;
 
-  const claimSelect = "id, place_id, topic, text_ar, text_en, en_reviewed, source_id, vol, page, samarrai_ref, hadith_ref, grading, content_level, kind, quote_ar";
-  const [placeClaims, topicClaims, sources] = await Promise.all([
-    placeIds.size
-      ? db.from("claims").select(claimSelect).eq("status", "verified").in("place_id", [...placeIds]).order("id")
-      : Promise.resolve({ data: [] as GuideClaim[], error: null }),
-    includeTopic
-      ? db.from("claims").select(claimSelect).eq("status", "verified").is("place_id", null).eq("topic", NULL_PLACE_TOPIC).order("id")
-      : Promise.resolve({ data: [] as GuideClaim[], error: null }),
-    // Book titles for the citation list and for the facts of books other than Wafa al-Wafa.
-    db.from("sources").select("id, title_ar, author_ar, title_en, author_en"),
-  ]);
-  if (placeClaims.error) throw placeClaims.error;
-  if (topicClaims.error) throw topicClaims.error;
+  // Book titles for the citation list and for the facts of books other than Wafa al-Wafa.
+  const sources = await db.from("sources").select("id, title_ar, author_ar, title_en, author_en");
   // Only the citation titles depend on it: answer anyway, with the generic book name.
   if (sources.error) console.error("guide sources lookup failed", sources.error.message);
-  const claims = [...(placeClaims.data ?? []), ...(topicClaims.data ?? [])] as GuideClaim[];
+  const pageClaims = allClaims.filter((c) =>
+    c.place_id ? placeIds.has(c.place_id) : includeTopic && c.topic === NULL_PLACE_TOPIC
+  );
+  // The question can be about anything on the platform, whatever page it is
+  // asked from: the places it names, and the claims that match its words. A
+  // follow-up ("and how do I get there?") is about the place named just before.
+  const question = req.question ?? "";
+  let mentioned = mentionedPlaces(question, all);
+  if (!mentioned.length && !current && req.previous) mentioned = mentionedPlaces(req.previous, all);
+  const inPage = new Set(pageClaims.map((c) => c.id));
+  const extraClaims = question
+    ? rankClaims(question, allClaims.filter((c) => !inPage.has(c.id)), {
+        limit: mentioned.length ? 24 : 14,
+        placeIds: new Set(mentioned.map((p) => p.id)),
+        placeOf: (c) => c.place_id,
+        extraText: lang === "ur" ? (c) => claimText(c, "ur") : undefined,
+      })
+    : [];
   const sourceById = new Map((sources.data ?? []).map((s) => [s.id, s]));
 
   const citations = new Map<number, CitationInfo>();
-  const factLines = claims.map((c) => {
+  const factLine = (c: GuideClaim) => {
     const claimPlace = c.place_id ? byId.get(c.place_id) : undefined;
     const placeName = c.place_id ? (claimPlace ? nameOf(claimPlace) : "") : t.mosque;
     const wafa = WAFA_SOURCE_IDS.includes(c.source_id);
     const src = sourceById.get(c.source_id);
-    const title = (lang === "en" ? src?.title_en : wafa ? null : src?.title_ar)?.trim();
-    const author = (lang === "en" ? src?.author_en : src?.author_ar)?.trim() || null;
+    const st = src ? sourceTexts(src, lang) : null;
+    // Arabic and Urdu pages label Wafa al-Wafa themselves; English pages show its English title.
+    const title = (lang === "en" ? st?.title : wafa ? null : st?.title)?.trim();
+    const author = st?.author?.trim() || null;
     citations.set(c.id, {
       id: c.id,
       place: placeName,
@@ -358,9 +440,12 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
       t.level(c.content_level),
       c.kind === "humane" ? t.humane : c.kind === "virtue" ? t.virtue : "",
     ].filter(Boolean);
-    const en = c.en_reviewed && c.text_en ? ` | EN: ${c.text_en}` : "";
-    return `[C${c.id}] (${placeName}) ${c.text_ar}${en} — ${extra.join(t.factJoin)}`;
-  });
+    const ur = lang === "ur" ? claimText(c, "ur") : null;
+    const tr = ur ? ` | UR: ${ur}` : lang !== "ur" && c.en_reviewed && c.text_en ? ` | EN: ${c.text_en}` : "";
+    return `[C${c.id}] (${placeName}) ${c.text_ar}${tr} — ${extra.join(t.factJoin)}`;
+  };
+  const factLines = pageClaims.map(factLine);
+  const extraLines = extraClaims.map(factLine);
 
   // Practical facts, computed.
   const legLine = (from: LatLng, to: LatLng): string => {
@@ -393,8 +478,15 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
       .map(({ p, km }) => t.nearHereItem(nameOf(p), formatDistance(km, lang), walkMinutes(km), driveMinutes(km)));
     if (near.length) lines.push(t.nearHere(near));
   }
-  for (const p of current ? [current] : []) {
+  const others = mentioned.filter((p) => p.id !== current?.id).slice(0, 3);
+  for (const p of [...(current ? [current] : []), ...others]) {
     const pt = texts.get(p.id)!;
+    const at = coords(p);
+    if (p !== current && at) {
+      if (req.location) lines.push(t.fromVisitor(pt.name, legLine(req.location, at)));
+      lines.push(`${pt.name} — ${t.fromMosque(legLine(PROPHETS_MOSQUE, at))}`);
+      if (currentPoint) lines.push(`${pt.name} — ${t.nearHere([legLine(currentPoint, at)])}`);
+    }
     lines.push(t.opening(pt.name, describeOpening(p.opening_hours, pt.openStatus, t)));
     lines.push(t.access(pt.name, describeAccess(p, t)));
     const transport = pt.transport.map(t.transportItem);
@@ -403,13 +495,33 @@ export async function buildGuideContext(req: GuideRequestContext): Promise<Guide
     if (best) lines.push(t.bestTime(best));
   }
   if (currentPoint) lines.push(t.fromMosque(formatDistance(haversineKm(PROPHETS_MOSQUE, currentPoint), lang)));
+  // Every place, on every page, so "where should I start?" and "what is near
+  // the mosque?" always have an answer; and the journeys on offer.
+  {
+    const items = all
+      .filter((p) => coords(p))
+      .map((p) => ({ p, km: haversineKm(PROPHETS_MOSQUE, coords(p)!) }))
+      .sort((a, b) => a.km - b.km)
+      .map(({ p, km }) => `${nameOf(p)} (${formatDistance(km, lang)})`);
+    if (items.length) lines.push(t.allPlaces(items));
+    const offered = lang === "ur" ? [] : journeys;
+    if (offered.length) {
+      lines.push(t.journeys(offered.map((j) => `«${(lang === "en" && j.title_en) || j.title_ar}» (${j.stops})`)));
+    }
+  }
 
   const where = req.journey ? `${req.journey}#${req.stop ?? 0}` : req.place ?? "general";
   return {
-    // English pages are tagged so the logs show guide use per language.
-    label: lang === "en" ? `en:${where}` : where,
+    // English and Urdu pages are tagged so the logs show guide use per language.
+    label: lang === "ar" ? where : `${lang}:${where}`,
     factsBlock: factLines.length ? factLines.join("\n") : t.noFacts,
-    practicalBlock: lines.join("\n"),
+    // The matching facts change with the question, so they travel with the
+    // practical block, after the cached part of the prompt.
+    practicalBlock: lines.join("\n") + (extraLines.length ? `\n\n${t.moreFacts}\n${extraLines.join("\n")}` : ""),
     claims: citations,
+    places: mentioned.slice(0, 3).flatMap((p) => {
+      const at = coords(p);
+      return at ? [{ slug: p.slug, name: nameOf(p), ...at }] : [];
+    }),
   };
 }

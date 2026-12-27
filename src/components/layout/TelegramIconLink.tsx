@@ -17,13 +17,14 @@ import { TELEGRAM_CHANNEL } from "@/lib/constants";
  */
 export function TelegramIconLink({ className = "" }: { className?: string }) {
   const t = useTranslations("telegram");
+  const tc = useTranslations("common");
 
   return (
     <a
       href={TELEGRAM_CHANNEL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={t("short")}
+      aria-label={`${t("short")} (${tc("newTab")})`}
       title={t("short")}
       className={`press flex h-12 w-12 items-center justify-center rounded-full border border-paper/20 bg-basalt/60 text-paper shadow-lg ${className}`}
     >

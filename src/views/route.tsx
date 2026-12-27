@@ -105,7 +105,7 @@ export async function RouteView({ lang, params }: { lang: Lang; params: Params }
       <div className="mx-auto max-w-3xl space-y-8 px-4 pb-8 pt-8">
       {/* English is translated from the reviewed Arabic: say so before the
           reader meets it. */}
-      {lang === "en" && (
+      {lang !== "ar" && (
         <p className="text-sm leading-relaxed text-muted">{tCommon("translationNote")}</p>
       )}
 

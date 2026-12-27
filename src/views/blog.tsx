@@ -101,7 +101,7 @@ export async function BlogView({ lang }: { lang: Lang }) {
       <div className="mx-auto max-w-3xl space-y-5 px-4 pb-10 pt-8">
         {articles.length === 0 ? (
           <div className="card-elevated space-y-4 p-8 text-center text-lg">
-            {lang === "en" && arabicOnly > 0 ? (
+            {lang !== "ar" && arabicOnly > 0 ? (
               <>
                 <p className="text-muted">{t("listNotInEnglish")}</p>
                 <p>{arabicLink}</p>

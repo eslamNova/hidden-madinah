@@ -3,9 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "@/components/i18n/Link";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Circle, QrCode, Share2 } from "lucide-react";
+import { CheckCircle2, Circle, LoaderCircle, LocateFixed, MapPin, QrCode, Share2 } from "lucide-react";
+import { formatDistance, haversineKm } from "@/lib/geo";
+import { INTL_LOCALE } from "@/lib/i18n";
 import { useLang } from "@/lib/use-lang";
-import { readAllJourneyProgress, readVisits, VISITS_EVENT, type JourneyProgress, type Visit } from "@/lib/visits";
+import { addVisit, byRecency, lastAt, readAllJourneyProgress, readVisits, VISITS_EVENT, type JourneyProgress, type Visit } from "@/lib/visits";
+
+/** Within this of a place, the visitor is there (large sites are measured from their middle). */
+const ARRIVED_KM = 0.25;
 
 /**
  * "My journey in Madinah": what this device has visited and completed. Reads
@@ -16,14 +21,17 @@ export function MyJourney({
   places,
   journeys,
 }: {
-  places: { slug: string; name: string }[];
-  journeys: { slug: string; title: string; stops: number; placeSlugs: string[] }[];
+  places: { slug: string; name: string; lat: number | null; lng: number | null }[];
+  journeys: { slug: string; title: string; stops: number; stopTitles: string[]; placeSlugs: string[] }[];
 }) {
   const t = useTranslations("journey");
+  const tGuide = useTranslations("guide");
   const lang = useLang();
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const [progress, setProgress] = useState<Record<string, JourneyProgress>>({});
   const [shared, setShared] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     const sync = () => {
@@ -35,14 +43,47 @@ export function MyJourney({
     return () => window.removeEventListener(VISITS_EVENT, sync);
   }, []);
 
+  // "I'm somewhere new": the nearest place, worked out on the device, becomes the last visited.
+  const updatePlace = () => {
+    if (locating) return;
+    setNotice("");
+    if (!navigator.geolocation) return setNotice(tGuide("locationProblem.unsupported"));
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const near = places
+          .flatMap((p) => (p.lat != null && p.lng != null ? [{ ...p, km: haversineKm(here, { lat: p.lat, lng: p.lng }) }] : []))
+          .sort((a, b) => a.km - b.km)[0];
+        if (!near) return;
+        if (near.km <= ARRIVED_KM) {
+          addVisit(near.slug, "gps");
+          setNotice(t("updateFound", { name: near.name }));
+        } else {
+          setNotice(t("updateNear", { name: near.name, distance: formatDistance(near.km, lang) }));
+        }
+      },
+      (err) => {
+        setLocating(false);
+        setNotice(tGuide(err.code === 1 ? "locationProblem.denied" : "locationProblem.unavailable"));
+      },
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 15_000 }
+    );
+  };
+
   if (visits === null) return null;
+  const nameOf = new Map(places.map((p) => [p.slug, p.name]));
+  const trail = byRecency(visits).filter((v) => nameOf.has(v.slug));
+  const when = (v: Visit) =>
+    new Intl.DateTimeFormat(INTL_LOCALE[lang], { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(lastAt(v));
   const visited = new Set(visits.map((v) => v.slug));
   const count = places.filter((p) => visited.has(p.slug)).length;
 
   const share = async () => {
     const text = t("shareVisits", { count });
     // The home page in the visitor's language.
-    const url = lang === "en" ? `${window.location.origin}/en` : window.location.origin;
+    const url = lang === "ar" ? window.location.origin : `${window.location.origin}/${lang}`;
     try {
       if (navigator.share) await navigator.share({ text, url });
       else await navigator.clipboard.writeText(`${text} ${url}`);
@@ -65,6 +106,49 @@ export function MyJourney({
             <Share2 aria-hidden="true" className="h-5 w-5" />
             {shared ? t("shared") : t("share")}
           </button>
+        )}
+      </section>
+
+      <section className="space-y-4 rounded-3xl border-[1.5px] border-accent/60 bg-surface p-5">
+        {trail[0] && (
+          <div className="space-y-1">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-muted">
+              <MapPin aria-hidden="true" className="h-5 w-5 text-accent" />
+              {t("lastVisited")}
+            </h2>
+            <p className="text-2xl font-bold">
+              <Link href={`/places/${trail[0].slug}`}>{nameOf.get(trail[0].slug)}</Link>
+            </p>
+            <p className="text-muted">{t("lastVisitedAt", { when: when(trail[0]) })}</p>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={updatePlace}
+          aria-disabled={locating || undefined}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-lg font-semibold text-paper"
+        >
+          {locating ? <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" /> : <LocateFixed aria-hidden="true" className="h-5 w-5" />}
+          {locating ? tGuide("locating") : t("updatePlace")}
+        </button>
+        <p role="status" className={notice ? "font-medium" : "sr-only"}>
+          {notice}
+        </p>
+        <p className="text-sm text-muted">{t("updatePlaceNote")}</p>
+        {trail.length > 1 && (
+          <div className="space-y-2 border-t border-ink/10 pt-4">
+            <h3 className="font-semibold">{t("trail")}</h3>
+            <ol className="space-y-3 border-s-2 border-accent/60 ps-4">
+              {trail.map((v) => (
+                <li key={v.slug}>
+                  <Link href={`/places/${v.slug}`} className="font-semibold">
+                    {nameOf.get(v.slug)}
+                  </Link>
+                  <span className="block text-sm text-muted">{when(v)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
       </section>
 
@@ -94,6 +178,11 @@ export function MyJourney({
                     <span className="block h-2 overflow-hidden rounded-full bg-ink/10">
                       <span className="block h-full rounded-full bg-primary" style={{ width: `${(reached / j.stops) * 100}%` }} />
                     </span>
+                    {p && !p.completed && reached > 0 && (
+                      <span className="block text-sm text-muted">
+                        {t("lastStop", { title: j.stopTitles[Math.min(p.last ?? reached, j.stops) - 1] ?? "" })}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

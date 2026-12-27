@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { Lang } from "@/lib/i18n";
 import { WAFA_SOURCE_IDS } from "@/lib/constants";
-import { claimText, localizePlace } from "@/lib/i18n-content";
+import { sourceTexts, claimText, localizePlace } from "@/lib/i18n-content";
 
 /**
  * «القصص الإنسانية» — verified claims of kind 'humane', grouped by theme.
@@ -23,7 +23,7 @@ const publicClient = createClient<Database>(
  * selected. Written out in full so the typed client can parse it.
  */
 const STORY_SELECT =
-  "id, place_id, topic, text_ar, text_en, en_reviewed, source_id, vol, page, quote_ar, hadith_ref, grading, samarrai_ref, needs_samarrai_check, content_level, kind, themes, status, reviewed_at, created_at, places(slug, name_ar, name_en)";
+  "id, place_id, topic, text_ar, text_en, en_reviewed, source_id, vol, page, quote_ar, hadith_ref, grading, samarrai_ref, needs_samarrai_check, content_level, kind, themes, status, reviewed_at, created_at, places(slug, name_ar, name_en), sources(id, title_ar, author_ar, title_en, author_en)";
 
 /** Themes with a label in both languages (messages: stories.themes.*), in tie-break order. */
 export const STORY_THEMES = [
@@ -55,6 +55,8 @@ export type HumaneStory = {
   text: string;
   /** Known themes only, so every tag has a label. */
   themes: StoryTheme[];
+  /** The book, when it isn't «وفاء الوفاء» (which has its own fixed line). */
+  book: string | null;
   vol: number | null;
   page: number | null;
   /** Narration reference as written in the source (Arabic), with its grading. */
@@ -85,7 +87,6 @@ export async function getHumaneStories(lang: Lang = "ar"): Promise<HumaneStories
     .select(STORY_SELECT)
     .eq("status", "verified")
     .eq("kind", "humane")
-    .in("source_id", WAFA_SOURCE_IDS) // each story cites «وفاء الوفاء»
     .order("vol", { ascending: true, nullsFirst: false })
     .order("page", { ascending: true, nullsFirst: false })
     .order("id", { ascending: true });
@@ -102,6 +103,7 @@ export async function getHumaneStories(lang: Lang = "ar"): Promise<HumaneStories
         id: c.id,
         text,
         themes: [...new Set(c.themes ?? [])].filter(isStoryTheme),
+        book: !WAFA_SOURCE_IDS.includes(c.source_id) && c.sources ? sourceTexts(c.sources, lang).title : null,
         vol: c.vol,
         page: c.page,
         hadithRef: c.hadith_ref?.trim() || null,

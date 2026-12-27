@@ -18,6 +18,7 @@ import {
   createNumberedPinElement,
   ensureRtlTextPlugin,
   mapControlCorner,
+  mapLocale,
 } from "./map-utils";
 
 export type RouteMapStop = {
@@ -44,6 +45,7 @@ export function RouteMap({ stops }: { stops: RouteMapStop[] }) {
     for (const s of stops) bounds.extend([s.lng, s.lat]);
 
     const map = new MaplibreMap({
+      locale: mapLocale(t),
       container,
       style: mapStyleUrl(theme),
       bounds,
@@ -91,7 +93,7 @@ export function RouteMap({ stops }: { stops: RouteMapStop[] }) {
       markers.forEach((m) => m.remove());
       map.remove();
     };
-  }, [stops, theme, lang]);
+  }, [stops, theme, lang, t]);
 
   if (stops.length === 0) return null;
 
@@ -99,7 +101,7 @@ export function RouteMap({ stops }: { stops: RouteMapStop[] }) {
     <div
       ref={containerRef}
       className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-ink/10"
-      role="application"
+      role="region"
       aria-label={t("title")}
     />
   );

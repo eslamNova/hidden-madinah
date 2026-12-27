@@ -8,8 +8,8 @@ import Link from "@/components/i18n/Link";
 import { ogImageOf } from "@/lib/article-format";
 import { parseSamarrai } from "@/lib/citations";
 import { coverImage } from "@/lib/content";
-import type { Lang } from "@/lib/i18n";
-import { hasEnglishVersion, journeyTexts, toPlayerJourney, type PlayerJourney, type StopSource } from "@/lib/journey-view";
+import { LANGS, dirOf, type Lang } from "@/lib/i18n";
+import { hasVersion, journeyTexts, toPlayerJourney, type PlayerJourney, type StopSource } from "@/lib/journey-view";
 import { pageMetadata, shareImageOf } from "@/lib/page-metadata";
 import { getJourney, getJourneySlugs, getPublishedJourneys, type JourneyFull } from "@/lib/queries";
 import { jsonLdGraph, touristTripNode, wafaBookNode } from "@/lib/structured-data";
@@ -53,20 +53,13 @@ export async function journeyMetadata(lang: Lang, params: Params): Promise<Metad
   const path = journeyPath(journey.slug);
   const { title, subtitle } = journeyTexts(journey, lang);
   const image = shareImageOf(journeyCover(journey), title);
-  if (!hasEnglishVersion(journey)) {
-    // No English twin: one canonical Arabic page, and /en stays out of the index.
+  const langs = LANGS.filter((l) => hasVersion(journey, l));
+  if (!langs.includes(lang)) {
+    // Not in this language yet: the page canonicalises to the Arabic and stays out of the index.
     const t = await getTranslations("journey");
-    return pageMetadata({
-      lang,
-      path,
-      title: lang === "en" && !journey.title_en?.trim() ? t("listTitle") : title,
-      description: subtitle,
-      image,
-      bilingual: false,
-      noindex: lang === "en",
-    });
+    return pageMetadata({ lang, path, title: t("listTitle"), description: subtitle, image, langs, noindex: true });
   }
-  return pageMetadata({ lang, path, title, description: subtitle, image });
+  return pageMetadata({ lang, path, title, description: subtitle, image, langs });
 }
 
 export async function JourneyView({ lang, params }: { lang: Lang; params: Params }) {
@@ -75,11 +68,11 @@ export async function JourneyView({ lang, params }: { lang: Lang; params: Params
   // RLS hides unverified stops: a journey with none visible isn't ready.
   if (!journey || journey.stops.length === 0) notFound();
 
-  if (lang === "en" && !hasEnglishVersion(journey)) return <NotInEnglish journey={journey} />;
+  if (!hasVersion(journey, lang)) return <NotInEnglish journey={journey} />;
 
   const view = toPlayerJourney(journey, lang);
   const others = (await getPublishedJourneys(lang))
-    .filter((j) => j.slug !== journey.slug && (lang === "ar" || hasEnglishVersion(j)))
+    .filter((j) => j.slug !== journey.slug && hasVersion(j, lang))
     .slice(0, 3)
     .map((j) => ({ slug: j.slug, title: j.title_ar }));
 
@@ -164,7 +157,7 @@ async function JourneyFullText({ journey }: { journey: PlayerJourney }) {
         <p className="text-muted">{t("fullTextIntro")}</p>
         {stops.map((s) => (
           <section key={s.order} aria-labelledby={`full-stop-${s.index}`} className="space-y-3">
-            <h3 id={`full-stop-${s.index}`} className="text-xl leading-snug">
+            <h2 id={`full-stop-${s.index}`} className="text-xl leading-snug">
               <span className="font-semibold text-brand">{t("stopOf", { n: s.index, total: journey.stops.length })}</span>
               {" — "}
               {s.placeSlug ? (
@@ -177,23 +170,23 @@ async function JourneyFullText({ journey }: { journey: PlayerJourney }) {
               ) : (
                 s.title
               )}
-            </h3>
+            </h2>
             {s.script && <p className="whitespace-pre-line text-lg leading-loose">{s.script}</p>}
             {s.humanMoment && (
               <aside className="flex gap-3 rounded-2xl border-[1.5px] border-accent/60 bg-sand/60 p-4">
                 <Heart aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
                 <div>
-                  <h4 className="font-semibold">{t("humanMoment")}</h4>
+                  <h3 className="font-semibold">{t("humanMoment")}</h3>
                   <p className="leading-relaxed">{s.humanMoment}</p>
                 </div>
               </aside>
             )}
             {s.sources.length > 0 && (
               <div className="space-y-2">
-                <h4 className="flex items-center gap-2 font-semibold">
+                <h3 className="flex items-center gap-2 font-semibold">
                   <BookOpen aria-hidden="true" className="h-5 w-5 shrink-0" />
                   {t("sourcesCount", { count: s.sources.length })}
-                </h4>
+                </h3>
                 <ol className="space-y-2 text-sm">
                   {s.sources.map((src, i) => (
                     <li key={src.id} className="leading-relaxed">
@@ -201,7 +194,7 @@ async function JourneyFullText({ journey }: { journey: PlayerJourney }) {
                       {src.textLang === lang ? (
                         src.text
                       ) : (
-                        <span lang={src.textLang} dir={src.textLang === "ar" ? "rtl" : "ltr"}>
+                        <span lang={src.textLang} dir={dirOf(src.textLang)}>
                           {src.text}
                         </span>
                       )}
@@ -213,7 +206,7 @@ async function JourneyFullText({ journey }: { journey: PlayerJourney }) {
             )}
           </section>
         ))}
-        {lang === "en" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
+        {lang !== "ar" && <p className="text-sm text-muted">{tc("translationNote")}</p>}
         <Link href="/sources" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
           {t("fullTextMethod")}
         </Link>

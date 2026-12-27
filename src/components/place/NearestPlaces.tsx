@@ -27,6 +27,7 @@ export function NearestPlaces({ places }: { places: NearestPlaceInput[] }) {
   if (places.length === 0) return null;
 
   const locate = () => {
+    if (status === "loading") return;
     if (!("geolocation" in navigator)) {
       setStatus("denied");
       return;
@@ -51,12 +52,15 @@ export function NearestPlaces({ places }: { places: NearestPlaceInput[] }) {
     <section aria-label={t("nearestTitle")} className="space-y-4">
       <h2 className="text-2xl">{t("nearestTitle")}</h2>
 
-      {status === "idle" && (
+      {status !== "ready" && (
         <div className="card-elevated p-5">
-          <p className="mb-4 text-muted">{t("nearestPrompt")}</p>
+          <p className="mb-4 text-muted">
+            {status === "denied" ? t("nearestDenied") : status === "loading" ? t("nearestLoading") : t("nearestPrompt")}
+          </p>
           <button
             type="button"
             onClick={locate}
+            aria-disabled={status === "loading" || undefined}
             className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-lg font-semibold text-paper sm:w-auto"
           >
             <LocateFixed aria-hidden="true" className="h-6 w-6" />
@@ -65,17 +69,15 @@ export function NearestPlaces({ places }: { places: NearestPlaceInput[] }) {
         </div>
       )}
 
-      {status === "loading" && (
-        <p role="status" className="card-elevated p-5 text-muted">
-          {t("nearestLoading")}
-        </p>
-      )}
-
-      {status === "denied" && (
-        <p role="status" className="card-elevated p-5 text-muted">
-          {t("nearestDenied")}
-        </p>
-      )}
+      <p role="status" className="sr-only">
+        {status === "loading"
+          ? t("nearestLoading")
+          : status === "denied"
+            ? t("nearestDenied")
+            : status === "ready"
+              ? t("nearestReady", { names: nearest.map((p) => p.name_ar).join("، ") })
+              : ""}
+      </p>
 
       {status === "ready" && (
         <ul className="space-y-3">

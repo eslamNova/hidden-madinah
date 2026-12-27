@@ -30,6 +30,9 @@ export default function GlobalNotFound() {
             <p lang="en" dir="ltr" className="text-xl">
               Page not found
             </p>
+            <p lang="ur" className="text-xl">
+              یہ صفحہ نہیں ملا
+            </p>
             {/* Plain anchors: this page sits outside both root layouts. */}
             <div className="flex flex-wrap justify-center gap-3">
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -42,6 +45,13 @@ export default function GlobalNotFound() {
                 className="press flex min-h-14 items-center rounded-2xl border-[1.5px] border-primary px-8 text-lg font-semibold text-brand"
               >
                 Home
+              </a>
+              <a
+                href="/ur"
+                lang="ur"
+                className="press flex min-h-14 items-center rounded-2xl border-[1.5px] border-primary px-8 text-lg font-semibold text-brand"
+              >
+                ہوم پیج
               </a>
             </div>
             <nav aria-label="روابط" className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-lg">

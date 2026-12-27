@@ -12,7 +12,16 @@ import { VideoPlayer } from "@/components/place/VideoPlayer";
  * Swipeable scroll-snap gallery. Pinch-zoom stays available (no touch-action
  * override); buttons use scrollIntoView so RTL/LTR scroll math never matters.
  */
-export function Gallery({ media, placeName }: { media: MediaRow[]; placeName: string }) {
+export function Gallery({
+  media,
+  placeName,
+  alts = {},
+}: {
+  media: MediaRow[];
+  placeName: string;
+  /** What each photo shows, by media id (src/lib/media-alt.ts). */
+  alts?: Record<string, string>;
+}) {
   const t = useTranslations("place");
   const [current, setCurrent] = useState(0);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -55,7 +64,7 @@ export function Gallery({ media, placeName }: { media: MediaRow[]; placeName: st
           const caption = stripVerify(m.caption_ar);
           // The caption describes the photo; without one, the place name and
           // the slide's position, so no two photos share the same alt text.
-          const alt = caption ?? t("galleryAlt", { name: placeName, n: i + 1 });
+          const alt = alts[m.id] ?? caption ?? t("galleryAlt", { name: placeName, n: i + 1 });
           return (
             <div
               key={m.id}
@@ -111,9 +120,9 @@ export function Gallery({ media, placeName }: { media: MediaRow[]; placeName: st
               <button
                 type="button"
                 onClick={() => goTo(current + 1)}
-                disabled={current === media.length - 1}
+                aria-disabled={current === media.length - 1 || undefined}
                 aria-label={t("galleryNext")}
-                className="press inline-flex min-h-12 items-center gap-1.5 rounded-2xl bg-primary px-4 text-base font-semibold text-paper shadow-sm disabled:opacity-40"
+                className="press inline-flex min-h-12 items-center gap-1.5 rounded-2xl bg-primary px-4 text-base font-semibold text-paper shadow-sm aria-disabled:opacity-40"
               >
                 <ChevronLeft aria-hidden="true" className="h-5 w-5 ltr:-scale-x-100" />
                 {t("galleryNext")}
@@ -121,9 +130,9 @@ export function Gallery({ media, placeName }: { media: MediaRow[]; placeName: st
               <button
                 type="button"
                 onClick={() => goTo(current - 1)}
-                disabled={current === 0}
+                aria-disabled={current === 0 || undefined}
                 aria-label={t("galleryPrev")}
-                className="press inline-flex min-h-12 items-center gap-1.5 rounded-2xl border-[1.5px] border-ink/15 bg-surface px-4 text-base font-semibold text-ink shadow-sm disabled:opacity-40"
+                className="press inline-flex min-h-12 items-center gap-1.5 rounded-2xl border-[1.5px] border-ink/15 bg-surface px-4 text-base font-semibold text-ink shadow-sm aria-disabled:opacity-40"
               >
                 {t("galleryPrev")}
                 <ChevronRight aria-hidden="true" className="h-5 w-5 ltr:-scale-x-100" />
@@ -131,6 +140,7 @@ export function Gallery({ media, placeName }: { media: MediaRow[]; placeName: st
             </div>
             <p aria-live="polite" className="text-base font-medium text-muted">
               {t("galleryImageOf", { current: current + 1, total: media.length })}
+              {alts[media[current].id] && <span className="sr-only">: {alts[media[current].id]}</span>}
             </p>
           </div>
         </div>

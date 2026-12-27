@@ -70,11 +70,9 @@ export async function HomeView({ lang }: { lang: Lang }) {
     photo: heroImage,
   };
 
-  // Story panels prefer places that can actually show a photo — featured
-  // first, then the rest by the query's featured/distance order. Photo-less
-  // featured places only fill panels when there aren't three with photos, so
-  // full-bleed placeholder art is a last resort, and a featured place
-  // reclaims its panel as soon as it gets photos.
+  // The story passes through every published place: the featured ones first,
+  // then the rest by the query's order. A place without photos yet keeps its
+  // panel, with its category's artwork.
   const toPanel = (p: PlaceWithMedia, photo: StoryPhoto): StoryFeatured => ({
     slug: p.slug,
     name_ar: p.name_ar,
@@ -82,21 +80,7 @@ export async function HomeView({ lang }: { lang: Lang }) {
     tagline: stripVerify(p.summary_ar),
     photo,
   });
-  // The hero is the static Nabawi image, so every featured place (قباء
-  // included) is a panel candidate.
-  const panelCandidates = [...featured, ...places.filter((p) => !p.featured)];
-  const featuredPanels: StoryFeatured[] = [];
-  for (const p of panelCandidates) {
-    if (featuredPanels.length >= 3) break;
-    const photo = takePhoto(p);
-    if (photo) featuredPanels.push(toPanel(p, photo));
-  }
-  for (const p of featured) {
-    if (featuredPanels.length >= 3) break;
-    if (!featuredPanels.some((x) => x.slug === p.slug)) {
-      featuredPanels.push(toPanel(p, null));
-    }
-  }
+  const featuredPanels: StoryFeatured[] = [...featured, ...places.filter((p) => !p.featured)].map((p) => toPanel(p, takePhoto(p)));
 
   // Farewell panel: a second Nabawi frame bookends the story.
   const closingPhoto: StoryPhoto = closingImage;

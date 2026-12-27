@@ -77,7 +77,7 @@ export async function articleMetadata(lang: Lang, params: Params): Promise<Metad
   if (!article.available) {
     // /en without English: one canonical Arabic page, and /en stays out of the index.
     const t = await getTranslations("blog");
-    return pageMetadata({ lang, path, title: t("title"), bilingual: false, noindex: true });
+    return pageMetadata({ lang, path, title: t("title"), langs: ["ar"], noindex: true });
   }
 
   const places = await loadPlaces(article.placeSlugs.join(","), lang);
@@ -89,7 +89,7 @@ export async function articleMetadata(lang: Lang, params: Params): Promise<Metad
     // Sizes only when exact: an editor upload's (from its file name) or a place photo's.
     image: shareImage(article, places),
     // Arabic-only articles have no English twin to point to.
-    bilingual: article.hasEnglish,
+    langs: article.hasEnglish ? ["ar", "en"] : ["ar"],
     article: {
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt,

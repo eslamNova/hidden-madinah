@@ -1,3 +1,4 @@
+import { NewTabNote } from "@/components/layout/NewTabNote";
 import { useLocale, useTranslations } from "next-intl";
 import { BookOpenText, ExternalLink, Languages } from "lucide-react";
 import { SEERAH_APP } from "@/lib/constants";
@@ -30,7 +31,7 @@ export function SeerahAppCard() {
           <h2 className="text-xl leading-snug">{t("title")}</h2>
           <span aria-hidden="true" className="gold-rule block h-px w-16" />
           <p className="text-base leading-relaxed text-muted">{t("description")}</p>
-          {lang === "en" && (
+          {lang !== "ar" && (
             <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-brand">
               <Languages aria-hidden="true" className="h-4 w-4 shrink-0" />
               {t("arabicOnly")}
@@ -44,7 +45,7 @@ export function SeerahAppCard() {
               className="press inline-flex min-h-12 items-center gap-1.5 rounded-2xl border-[1.5px] border-ink/15 bg-surface px-5 text-base font-semibold text-ink shadow-sm"
             >
               <ExternalLink aria-hidden="true" className="h-4 w-4" />
-              {t("appStore")}
+              {t("appStore")}<NewTabNote />
             </a>
             <a
               href={SEERAH_APP.googlePlay}
@@ -53,7 +54,7 @@ export function SeerahAppCard() {
               className="press inline-flex min-h-12 items-center gap-1.5 rounded-2xl border-[1.5px] border-ink/15 bg-surface px-5 text-base font-semibold text-ink shadow-sm"
             >
               <ExternalLink aria-hidden="true" className="h-4 w-4" />
-              {t("googlePlay")}
+              {t("googlePlay")}<NewTabNote />
             </a>
           </div>
         </div>

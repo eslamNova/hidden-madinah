@@ -97,8 +97,8 @@ export function StoryBrowser({ stories, groups }: { stories: HumaneStory[]; grou
       </p>
 
       <div className="space-y-5">
-        {shown.map((s) => (
-          <StoryCard key={s.id} story={s} lang={lang} />
+        {shown.map((s, i) => (
+          <StoryCard key={s.id} story={s} n={i + 1} lang={lang} />
         ))}
       </div>
     </div>
