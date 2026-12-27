@@ -32,7 +32,8 @@ at the end.
 ```
 
 who: teacher, khadijah, omar, ruqayyah, nour, sufyan, juwayriyah (the children are fictional).
-scene: tent, palms, mosque, well, mountain, garden, camel, trench, night, town, lantern, open-ground.
+scene: tent, palms, mosque, well, mountain, garden, camel, trench, night, town, lantern, open-ground, wind.
+A page or piece of advice with "held" is set aside and never shown.
 
 The Prophet ﷺ and the Companions are never drawn, and never given words that are
 not in the source. Text is our own wording; copyrighted books are never copied.

@@ -35,8 +35,8 @@ export function StoryBook({ book }: { book: KidsBook }) {
           <ol className="space-y-3">
             {book.advice.map((a, i) => (
               <li key={a.title} className="flex gap-3 rounded-2xl border-e-4 border-[#a9743f] bg-[#f6e6c8] p-4">
-                <span aria-hidden="true" className="ltr-nums flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#143d28] font-bold text-[#faf6ef]">
-                  {i + 1}
+                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#143d28] font-bold text-[#faf6ef]">
+                  <span className="ltr-nums leading-none">{i + 1}</span>
                 </span>
                 <div>
                   <p className="text-lg font-bold text-[#143d28]">{a.title}</p>

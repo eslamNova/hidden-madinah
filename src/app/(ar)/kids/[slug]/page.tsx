@@ -58,7 +58,9 @@ export default async function KidsBookPage({ params }: Props) {
           </ol>
         </details>
       )}
-      <p className="text-sm text-muted">{t("fictional")}</p>
+      <p className="text-sm text-muted">
+        {t("fictional")} {t("credit")}
+      </p>
     </article>
   );
 }

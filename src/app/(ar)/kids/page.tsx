@@ -21,6 +21,10 @@ export default async function KidsPage() {
       <PageHero photo={HERO_IMAGES[4]} title={t("title")} subtitle={t("subtitle")} />
       <div className="mx-auto max-w-3xl space-y-5 px-4 pb-10 pt-8">
         {books.length === 0 && <p className="card-elevated p-8 text-center text-lg text-muted">{t("empty")}</p>}
+        {books.length > 0 && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/kids/group.webp" alt={t("groupAlt")} width={760} height={760} className="mx-auto h-56 w-56" />
+        )}
         <ul className="grid gap-4 sm:grid-cols-2">
           {books.map((b) => (
             <li key={b.slug}>
@@ -37,7 +41,9 @@ export default async function KidsPage() {
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted">{t("fictional")}</p>
+        <p className="text-sm text-muted">
+          {t("fictional")} {t("credit")}
+        </p>
       </div>
     </>
   );

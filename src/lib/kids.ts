@@ -8,12 +8,13 @@ import ummMabad from "../../content/kids/umm-mabad.json";
 /**
  * The children's storybooks (content/kids, format in its README). Server
  * only: pages pass the parts they show to the client. A book the owner has
- * not reviewed is served in development only, marked as a draft.
+ * not reviewed is served in development only, marked as a draft; single pages
+ * and pieces of advice can be set aside with "held" and are then never served.
  */
 
 export type KidsSpeaker = "teacher" | "khadijah" | "omar" | "ruqayyah" | "nour" | "sufyan" | "juwayriyah";
 export type KidsScene =
-  | "tent" | "palms" | "mosque" | "well" | "mountain" | "garden" | "camel" | "trench" | "night" | "town" | "lantern" | "open-ground";
+  | "tent" | "palms" | "mosque" | "well" | "mountain" | "garden" | "camel" | "trench" | "night" | "town" | "lantern" | "open-ground" | "wind";
 
 export type KidsBlock =
   | { type: "tell" | "quote"; text: string }
@@ -35,6 +36,8 @@ export type KidsPage = {
   blocks: KidsBlock[];
   claims: number[];
   sources: KidsSource[];
+  /** Why the page is set aside (a disputed or weak report): not on the live site. */
+  held?: string;
 };
 
 export type KidsBook = {
@@ -45,14 +48,18 @@ export type KidsBook = {
   subtitle: string;
   cover: KidsScene;
   pages: KidsPage[];
-  advice: { title: string; text: string }[];
+  advice: { title: string; text: string; held?: boolean }[];
 };
 
 const BOOKS = [ummMabad, hijra, qubaWells, uhud, khandaq, ancientMosques] as unknown as KidsBook[];
 
 /** Books a visitor may read here: reviewed ones, and in development the drafts too. */
 export function kidsBooks(): KidsBook[] {
-  return BOOKS.filter((b) => b.reviewed || process.env.NODE_ENV === "development");
+  return BOOKS.filter((b) => b.reviewed || process.env.NODE_ENV === "development").map((b) => ({
+    ...b,
+    pages: b.pages.filter((p) => !p.held),
+    advice: b.advice.filter((a) => !a.held),
+  }));
 }
 
 export const kidsBook = (slug: string): KidsBook | undefined => kidsBooks().find((b) => b.slug === slug);

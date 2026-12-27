@@ -13,6 +13,7 @@ import {
   type PlaceWithMedia,
 } from "@/lib/queries";
 import { placeImageUrls } from "@/lib/structured-data";
+import { kidsBooks } from "@/lib/kids";
 import { nabawiSlides, tourVideos, toTourSlides } from "@/lib/tour";
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -161,6 +162,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...(hasUrduJourney(j) ? (["ur"] as const) : []),
       ])
     ),
+    ...(kidsBooks().length ? page("/kids", "monthly", 0.6, undefined, undefined, ["ar"]) : []),
+    ...kidsBooks().flatMap((b) => page(`/kids/${b.slug}`, "monthly", 0.6, undefined, undefined, ["ar"])),
     ...routes.flatMap((r) =>
       page(`/routes/${encodeURIComponent(r.slug)}`, "monthly", 0.6, latest(...r.stops.map((s) => s.last_updated)))
     ),

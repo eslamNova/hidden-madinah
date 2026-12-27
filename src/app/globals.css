@@ -675,3 +675,9 @@ html.anees-dragging [data-anees].anees-hover,
 .rich-editor a {
   cursor: text;
 }
+
+/* Headings that take focus after a step or a page turn: not controls, so no ring. */
+:is([data-kids-heading], [data-step-heading]):focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
