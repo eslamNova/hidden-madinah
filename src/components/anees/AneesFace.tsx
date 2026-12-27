@@ -66,13 +66,13 @@ export function AneesFace({ mood = "neutral", talking = false, lit = false, vari
   );
   if (variant === "mark") {
     return (
-      <svg viewBox="-4 -4 193 242" className={className} aria-hidden="true" focusable="false">
+      <svg viewBox="-4 -4 193 242" width="48" height="56" className={className} aria-hidden="true" focusable="false">
         {mark}
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 400 400" className={className} aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 400 400" width="68" height="68" className={className} aria-hidden="true" focusable="false">
       <circle cx="200" cy="200" r="194" fill={GREEN} stroke={GOLD} strokeWidth="8" />
       <g transform="translate(107.5 78)">{mark}</g>
     </svg>

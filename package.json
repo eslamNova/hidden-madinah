@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node -e \"require('fs').rmSync('.next/cache',{recursive:true,force:true})\" && next build && node scripts/check-css.mjs",
     "start": "next start",
     "lint": "eslint",
     "audio:install": "tsx scripts/audio/install-narration.mts",

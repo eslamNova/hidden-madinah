@@ -4,3 +4,8 @@ my_data
 public/media
 .next
 .env*
+
+# Local working files and source books: never part of a deploy.
+.cache
+content/NEW_DEC
+docs
